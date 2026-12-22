@@ -392,7 +392,7 @@ export function UniosStoryScene({
           {step === 3 && (
             <>
               <div className="flex justify-center" style={{ color: theme.accent }}>
-                <UniosBird size={88} variant="hop" tone={prefs.coachingTone} />
+                <UniosBird size={92} variant="fly" tone={prefs.coachingTone} />
               </div>
 
               <div className="space-y-2 max-w-md mx-auto">

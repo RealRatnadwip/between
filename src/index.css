@@ -364,20 +364,303 @@ label[for] {
   animation: unios-step-3d-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.unios-bird-idle {
-  animation: unios-bird-idle 3.6s ease-in-out infinite;
+/* ---- Articulated bird mascot keyframes (body, legs, wing, tail, eye, scarf, shadow) ---- */
+.unios-b {
+  overflow: visible;
 }
 
-.unios-bird-idle-delay {
-  animation: unios-bird-idle 3.9s ease-in-out 0.7s infinite;
+.unios-b-body {
+  transform-origin: 33px 36px;
 }
 
-.unios-bird-hop {
-  animation: unios-bird-hop 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+.unios-b-leg {
+  transform-origin: 33px 40px;
 }
 
-.unios-bird-think {
-  animation: unios-bird-think 1.6s ease-in-out infinite;
+.unios-b-wing {
+  transform-origin: 35px 30px;
+}
+
+.unios-b-tail {
+  transform-origin: 23px 32px;
+}
+
+.unios-b-eye {
+  transform-origin: 41px 22.8px;
+  animation: unios-eye-blink 4.6s ease-in-out infinite;
+}
+
+.unios-b-shadow {
+  transform-origin: 32px 53px;
+  opacity: 0.14;
+}
+
+.unios-scarf-tails {
+  transform-origin: 35px 29px;
+  animation: unios-scarf-sway 2.8s ease-in-out infinite;
+}
+
+@keyframes unios-eye-blink {
+  0%, 44%, 48%, 90%, 94%, 100% {
+    transform: scaleY(1);
+  }
+  46%, 92% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes unios-scarf-sway {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+/* IDLE: calm breathing + subtle tail flick + occasional tiny wing settle */
+@keyframes unios-idle-body {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-1.8px) rotate(-1deg);
+  }
+}
+
+@keyframes unios-idle-tail {
+  0%, 70%, 100% {
+    transform: rotate(0deg);
+  }
+  80% {
+    transform: rotate(-8deg);
+  }
+  88% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes unios-idle-wing {
+  0%, 60%, 100% {
+    transform: rotate(0deg);
+  }
+  68% {
+    transform: rotate(-9deg);
+  }
+  76% {
+    transform: rotate(2deg);
+  }
+}
+
+.unios-b-idle .unios-b-body {
+  animation: unios-idle-body 3.4s ease-in-out infinite;
+}
+.unios-b-idle .unios-b-tail {
+  animation: unios-idle-tail 4.2s ease-in-out infinite;
+}
+.unios-b-idle .unios-b-wing {
+  animation: unios-idle-wing 4.8s ease-in-out infinite;
+}
+
+/* HOP: anticipation crouch (bend legs) -> spring launch -> wing flap -> soft landing cushion */
+@keyframes unios-hop-body {
+  0% {
+    transform: translateY(0px) rotate(0deg) scale(1, 1);
+  }
+  14% {
+    transform: translateY(4.5px) rotate(4deg) scale(1.04, 0.92);
+  }
+  28% {
+    transform: translateY(-14px) rotate(-7deg) scale(0.96, 1.06);
+  }
+  44% {
+    transform: translateY(-17px) rotate(-2deg) scale(0.98, 1.03);
+  }
+  60% {
+    transform: translateY(-9px) rotate(5deg) scale(1, 1);
+  }
+  74% {
+    transform: translateY(4px) rotate(3deg) scale(1.05, 0.91);
+  }
+  86%, 100% {
+    transform: translateY(0px) rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes unios-hop-leg {
+  0% {
+    transform: translateY(0px) scaleY(1) rotate(0deg);
+  }
+  14% {
+    transform: translateY(2.5px) scaleY(0.68) rotate(-14deg);
+  }
+  28% {
+    transform: translateY(-12px) scaleY(1.08) rotate(12deg);
+  }
+  44% {
+    transform: translateY(-15px) scaleY(0.66) rotate(24deg);
+  }
+  60% {
+    transform: translateY(-8px) scaleY(0.95) rotate(8deg);
+  }
+  74% {
+    transform: translateY(2.2px) scaleY(0.72) rotate(-12deg);
+  }
+  86%, 100% {
+    transform: translateY(0px) scaleY(1) rotate(0deg);
+  }
+}
+
+@keyframes unios-hop-wing {
+  0%, 10% {
+    transform: rotate(0deg) scaleY(1);
+  }
+  24% {
+    transform: rotate(-42deg) translateY(-2px) scaleY(1.12);
+  }
+  36% {
+    transform: rotate(14deg) scaleY(0.88);
+  }
+  48% {
+    transform: rotate(-36deg) translateY(-1.5px) scaleY(1.08);
+  }
+  62% {
+    transform: rotate(10deg) scaleY(0.92);
+  }
+  78%, 100% {
+    transform: rotate(0deg) scaleY(1);
+  }
+}
+
+@keyframes unios-hop-tail {
+  0%, 10% {
+    transform: rotate(0deg);
+  }
+  16% {
+    transform: rotate(14deg);
+  }
+  36% {
+    transform: rotate(-16deg);
+  }
+  74% {
+    transform: rotate(12deg);
+  }
+  88%, 100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes unios-hop-shadow {
+  0%, 100% {
+    transform: scaleX(1);
+    opacity: 0.16;
+  }
+  14%, 74% {
+    transform: scaleX(1.18);
+    opacity: 0.22;
+  }
+  36%, 44% {
+    transform: scaleX(0.48);
+    opacity: 0.06;
+  }
+}
+
+.unios-b-hop .unios-b-body {
+  animation: unios-hop-body 1.55s cubic-bezier(0.32, 0.05, 0.24, 1) infinite;
+}
+.unios-b-hop .unios-b-leg-front {
+  animation: unios-hop-leg 1.55s cubic-bezier(0.32, 0.05, 0.24, 1) infinite;
+}
+.unios-b-hop .unios-b-leg-back {
+  animation: unios-hop-leg 1.55s cubic-bezier(0.32, 0.05, 0.24, 1) 0.03s infinite;
+}
+.unios-b-hop .unios-b-wing {
+  animation: unios-hop-wing 1.55s cubic-bezier(0.32, 0.05, 0.24, 1) infinite;
+}
+.unios-b-hop .unios-b-tail {
+  animation: unios-hop-tail 1.55s ease-in-out infinite;
+}
+.unios-b-hop .unios-b-shadow {
+  animation: unios-hop-shadow 1.55s ease-in-out infinite;
+}
+.unios-b-delay .unios-b-body,
+.unios-b-delay .unios-b-leg-front,
+.unios-b-delay .unios-b-leg-back,
+.unios-b-delay .unios-b-wing,
+.unios-b-delay .unios-b-tail,
+.unios-b-delay .unios-b-shadow {
+  animation-delay: 0.55s !important;
+}
+
+/* FLY: smooth figure-8 airborne glide with continuous wing flapping & tucked legs */
+@keyframes unios-fly-body {
+  0%, 100% {
+    transform: translate(-6px, -10px) rotate(-6deg);
+  }
+  25% {
+    transform: translate(0px, -18px) rotate(-2deg);
+  }
+  50% {
+    transform: translate(6px, -11px) rotate(5deg);
+  }
+  75% {
+    transform: translate(0px, -6px) rotate(-3deg);
+  }
+}
+
+@keyframes unios-fly-wing {
+  0%, 100% {
+    transform: rotate(-48deg) scaleY(1.12);
+  }
+  50% {
+    transform: rotate(22deg) scaleY(0.84);
+  }
+}
+
+@keyframes unios-fly-leg {
+  0%, 100% {
+    transform: translate(-6px, -11px) rotate(32deg) scaleY(0.62);
+  }
+  25% {
+    transform: translate(0px, -19px) rotate(36deg) scaleY(0.6);
+  }
+  50% {
+    transform: translate(6px, -12px) rotate(30deg) scaleY(0.62);
+  }
+  75% {
+    transform: translate(0px, -7px) rotate(34deg) scaleY(0.6);
+  }
+}
+
+.unios-b-fly .unios-b-body {
+  animation: unios-fly-body 2.8s ease-in-out infinite;
+}
+.unios-b-fly .unios-b-wing {
+  animation: unios-fly-wing 0.34s ease-in-out infinite;
+}
+.unios-b-fly .unios-b-leg {
+  animation: unios-fly-leg 2.8s ease-in-out infinite;
+}
+.unios-b-fly .unios-b-shadow {
+  transform: scaleX(0.42);
+  opacity: 0.06;
+}
+
+/* THINKING: curious head tilt + gentle wing ruffle */
+@keyframes unios-think-body {
+  0%, 100% {
+    transform: rotate(-6deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(7deg) translateY(-2px);
+  }
+}
+
+.unios-b-thinking .unios-b-body {
+  animation: unios-think-body 1.8s ease-in-out infinite;
+}
+.unios-b-thinking .unios-b-wing {
+  animation: unios-idle-wing 1.8s ease-in-out infinite;
 }
 
 .unios-alert-dot {
@@ -401,10 +684,13 @@ label[for] {
   .unios-backdrop,
   .unios-panel,
   .unios-step,
-  .unios-bird-idle,
-  .unios-bird-idle-delay,
-  .unios-bird-hop,
-  .unios-bird-think,
+  .unios-b-body,
+  .unios-b-leg,
+  .unios-b-wing,
+  .unios-b-tail,
+  .unios-b-eye,
+  .unios-b-shadow,
+  .unios-scarf-tails,
   .unios-alert-dot {
     animation: none !important;
   }
