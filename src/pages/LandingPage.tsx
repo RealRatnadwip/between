@@ -6,7 +6,7 @@ export function LandingPage() {
     <div className="min-h-dvh bg-paper text-ink">
       {/* Bare minimal top line */}
       <header className="max-w-5xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between border-b border-line/70">
-        <Link to="/" className="text-[16px] font-medium tracking-[-0.015em] text-ink">
+        <Link to="/" className="text-[16px] font-medium tracking-[-0.015em] text-ink lowercase">
           between
         </Link>
         <div className="flex items-center gap-6 text-sm">
@@ -29,13 +29,15 @@ export function LandingPage() {
         {/* Asymmetric opening — honest, left-aligned, one real film photograph */}
         <section className="py-14 sm:py-24 grid lg:grid-cols-12 gap-12 lg:gap-10 items-start">
           <div className="lg:col-span-6 space-y-6 lg:pt-8 animate-settle">
-            <h1 className="editorial-heading text-[44px] sm:text-[58px] lg:text-[64px] text-ink">
-              Two lives.
-              <br />
-              One little universe.
+            <h1 className="editorial-heading text-[44px] sm:text-[58px] lg:text-[64px] text-ink lowercase">
+              between.
             </h1>
 
-            <p className="text-[16px] sm:text-[17px] leading-[1.7] text-ink-soft max-w-[44ch]">
+            <p className="font-serif italic text-[24px] sm:text-[26px] leading-[1.3] text-ink-soft max-w-[34ch]">
+              the transparent layer between two souls far apart.
+            </p>
+
+            <p className="text-[16px] leading-[1.7] text-ink-soft max-w-[44ch]">
               A private room on the web for two people who live in different places. Somewhere to
               leave a photo of the sky, see what they are playing on Spotify right now, and save
               small ordinary things before they disappear in a chat thread.
@@ -91,7 +93,7 @@ export function LandingPage() {
               album they replayed twice while washing dishes.
             </p>
             <p>
-              When you live apart, those tiny details are what make someone feel close. Between
+              When you live apart, those tiny details are what make someone feel close. between
               gives them a place to stay without asking for an immediate reply.
             </p>
           </div>
@@ -241,7 +243,7 @@ export function LandingPage() {
       </main>
 
       <footer className="max-w-5xl mx-auto px-5 sm:px-8 py-8 border-t border-line flex flex-wrap items-center justify-between gap-4 text-xs text-ink-faint">
-        <span>between</span>
+        <span>between — the transparent layer between two souls far apart.</span>
         <div className="flex items-center gap-5">
           <Link to="/app/demo" className="hover:text-ink transition-colors">
             sample room

@@ -37,7 +37,7 @@ export function BrandMark({ size = 24, withWordmark = true, className = '' }: Br
         />
       </svg>
       {withWordmark && (
-        <span className="text-[13px] font-medium tracking-[0.2em] uppercase text-ink">
+        <span className="text-[14px] font-medium tracking-[0.02em] lowercase text-ink">
           between
         </span>
       )}

@@ -1,12 +1,12 @@
-# BETWEEN
+# between
 
-**two lives. one little universe.**
+**the transparent layer between two souls far apart.**
 
 Somewhere between your day and theirs, there's a little space that belongs to both of you.
 
-BETWEEN is a private shared digital space for couples who cannot always be physically together. A place to leave little pieces of your day, discover each other's moments, create memories, and build something that belongs to both of you.
+between is a private shared digital space for couples who cannot always be physically together. A place to leave little pieces of your day, discover each other's moments, create memories, and build something that belongs to both of you.
 
-Messaging lets you talk to someone. BETWEEN helps you share a life with them.
+Messaging lets you talk to someone. between helps you share a life with them.
 
 ---
 
@@ -16,9 +16,9 @@ People can message each other all day and still miss the quiet texture of each o
 
 A photograph of the sky from a train window. A ridiculous thought on the walk home. A song that sounded like a rainy Sunday. A note that says nothing particularly urgent. Most of those disappear because chat threads reward speed and bury ordinary days under logistics.
 
-## What BETWEEN Does
+## What between Does
 
-BETWEEN gives those small things somewhere calm to exist — without streaks, compatibility scores, read-receipt pressure, or manipulative reminders.
+between gives those small things somewhere calm to exist — without streaks, compatibility scores, read-receipt pressure, or manipulative reminders.
 
 ### Inside the space
 
@@ -30,7 +30,7 @@ BETWEEN gives those small things somewhere calm to exist — without streaks, co
 
 ## Why It's Different from Messaging
 
-| Messaging apps | BETWEEN |
+| Messaging apps | between |
 | --- | --- |
 | Built for fast replies and unread counts | Built for quiet presence, not availability |
 | Conversations scroll away under logistics | Ordinary moments stay arranged like keepsakes |
@@ -39,7 +39,7 @@ BETWEEN gives those small things somewhere calm to exist — without streaks, co
 
 ## Trying the Hackathon Demo
 
-You do not need two accounts or a live database to experience BETWEEN.
+You do not need two accounts or a live database to experience between.
 
 1. Open `/landing` (or `/`) to read the premise.
 2. Click **enter between** to visit `/app/demo`.
