@@ -69,6 +69,21 @@ export default async function handler(req: VercelReq, res: ServerResponse): Prom
       res.setHeader(key, value);
     });
 
+    const contentType = webResponse.headers.get('content-type') || '';
+    if (contentType.includes('text/event-stream') && webResponse.body) {
+      const reader = webResponse.body.getReader();
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) res.write(value);
+        }
+      } finally {
+        res.end();
+      }
+      return;
+    }
+
     const payload = Buffer.from(await webResponse.arrayBuffer());
     res.end(payload);
   } catch (err) {

@@ -71,6 +71,21 @@ function apiDevPlugin(serverEnv: Record<string, string>): Plugin {
             }
           });
 
+          const contentType = webResponse.headers.get('content-type') || '';
+          if (contentType.includes('text/event-stream') && webResponse.body) {
+            const reader = webResponse.body.getReader();
+            try {
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (value) res.write(value);
+              }
+            } finally {
+              res.end();
+            }
+            return;
+          }
+
           const responseBuffer = Buffer.from(await webResponse.arrayBuffer());
           res.end(responseBuffer);
         } catch (err) {

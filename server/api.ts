@@ -25,6 +25,25 @@ import {
   saveInitialSpotifyConnection,
   verifySpotifyState,
 } from './lib/spotify.js';
+import {
+  addCoachMemory,
+  buildUniosSystemInstruction,
+  clearAllCoachMemories,
+  consumeDailyTurn,
+  deleteCoachMemory,
+  detectSafetyEscalation,
+  extractAndSaveMemory,
+  formatConversationInput,
+  getCoachPreferences,
+  isUniosConfigured,
+  listCoachMemories,
+  loadOptionalRoomContext,
+  normalizeTone,
+  SAFETY_RESPONSE,
+  streamUniosReply,
+  upsertCoachPreferences,
+  type CoachChatMessage,
+} from './lib/unios.js';
 import { getSql, hasDatabaseConfigured } from './lib/db.js';
 import crypto from 'node:crypto';
 import {
@@ -1226,6 +1245,189 @@ export default async function handler(request: Request): Promise<Response> {
         { ok: true },
         { headers: { 'set-cookie': buildClearSessionCookie(request) } }
       );
+    }
+
+    // ── unios: Private Per-User AI Relationship Coach ────────────
+    if (path === '/coach/status' && method === 'GET') {
+      const [preferences, memories] = await Promise.all([
+        getCoachPreferences(sql, user.id),
+        listCoachMemories(sql, user.id),
+      ]);
+      return json({
+        configured: isUniosConfigured(),
+        preferences,
+        memoryCount: memories.length,
+      });
+    }
+
+    if (path === '/coach/preferences' && method === 'PATCH') {
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid preferences payload.');
+      const preferences = await upsertCoachPreferences(sql, user.id, {
+        defaultSaveMemory:
+          typeof body.defaultSaveMemory === 'boolean' ? body.defaultSaveMemory : undefined,
+        coachingTone: body.coachingTone ? normalizeTone(body.coachingTone) : undefined,
+        readMoments: typeof body.readMoments === 'boolean' ? body.readMoments : undefined,
+        readSameMoment:
+          typeof body.readSameMoment === 'boolean' ? body.readSameMoment : undefined,
+        walkthroughSeen:
+          typeof body.walkthroughSeen === 'boolean' ? body.walkthroughSeen : undefined,
+      });
+      return json({ ok: true, preferences });
+    }
+
+    if (path === '/coach/memories' && method === 'GET') {
+      const memories = await listCoachMemories(sql, user.id);
+      return json({ memories });
+    }
+
+    if (path === '/coach/memories' && method === 'POST') {
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid memory payload.');
+      const content = cleanText(body.content, 240);
+      if (!content) return badRequest('Write a short memory note first.');
+      const memory = await addCoachMemory(sql, user.id, content, 'manual');
+      return json({ memory }, { status: 201 });
+    }
+
+    if (path === '/coach/memories' && method === 'DELETE') {
+      await clearAllCoachMemories(sql, user.id);
+      return json({ ok: true });
+    }
+
+    const coachMemDeleteMatch = path.match(/^\/coach\/memories\/([^/]+)$/);
+    if (coachMemDeleteMatch && method === 'DELETE') {
+      const memoryId = coachMemDeleteMatch[1];
+      if (!isUuid(memoryId)) return badRequest('Invalid memory ID.');
+      await deleteCoachMemory(sql, user.id, memoryId);
+      return json({ ok: true });
+    }
+
+    if (path === '/coach/chat' && method === 'POST') {
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid chat payload.');
+
+      const messageText = cleanText(body.message, 2500);
+      if (!messageText) return badRequest('Write a message for unios first.');
+
+      // Safety escalation works even before checking API key or quota.
+      if (detectSafetyEscalation(messageText)) {
+        const encoder = new TextEncoder();
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.enqueue(
+              encoder.encode(`data: ${JSON.stringify({ type: 'delta', text: SAFETY_RESPONSE })}\n\n`)
+            );
+            controller.enqueue(
+              encoder.encode(`data: ${JSON.stringify({ type: 'done', savedMemory: null })}\n\n`)
+            );
+            controller.close();
+          },
+        });
+        return new Response(stream, {
+          status: 200,
+          headers: {
+            'content-type': 'text/event-stream; charset=utf-8',
+            'cache-control': 'no-cache, no-transform',
+            connection: 'keep-alive',
+          },
+        });
+      }
+
+      if (!isUniosConfigured()) {
+        return json(
+          {
+            error: 'unios is not configured yet. Add GEMINI_API_KEY in your server environment.',
+            code: 'COACH_UNCONFIGURED',
+          },
+          { status: 503 }
+        );
+      }
+
+      const quota = await consumeDailyTurn(sql, user.id);
+      if (!quota.allowed) {
+        return json(
+          {
+            error: `You have reached today's quiet limit (${quota.limit} messages). Check back tomorrow.`,
+            code: 'COACH_QUOTA_EXCEEDED',
+          },
+          { status: 429 }
+        );
+      }
+
+      const prefs = await getCoachPreferences(sql, user.id);
+      const saveMemory =
+        typeof body.saveMemory === 'boolean' ? body.saveMemory : prefs.defaultSaveMemory;
+      const tone = body.tone ? normalizeTone(body.tone) : prefs.coachingTone;
+      const readMoments =
+        typeof body.readMoments === 'boolean' ? body.readMoments : prefs.readMoments;
+      const readSameMoment =
+        typeof body.readSameMoment === 'boolean' ? body.readSameMoment : prefs.readSameMoment;
+
+      const rawHistory = Array.isArray(body.history) ? body.history : [];
+      const history: CoachChatMessage[] = rawHistory
+        .filter(
+          (m): m is { role: 'user' | 'assistant'; content: string } =>
+            Boolean(m) &&
+            (m.role === 'user' || m.role === 'assistant') &&
+            typeof m.content === 'string' &&
+            m.content.trim().length > 0
+        )
+        .slice(-10)
+        .map((m) => ({ role: m.role, content: m.content.slice(0, 1200) }));
+
+      const [memories, roomContext] = await Promise.all([
+        listCoachMemories(sql, user.id),
+        loadOptionalRoomContext(sql, user.id, { readMoments, readSameMoment }),
+      ]);
+
+      const systemInstruction = buildUniosSystemInstruction({
+        userName: user.displayName,
+        tone,
+        memories,
+        roomContext,
+      });
+      const input = formatConversationInput(history, messageText);
+
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        async start(controller) {
+          const send = (payload: Record<string, unknown>) => {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`));
+          };
+          send({
+            type: 'meta',
+            dailyTurnsUsed: quota.used,
+            dailyTurnsLimit: quota.limit,
+          });
+          try {
+            for await (const chunk of streamUniosReply({ systemInstruction, input })) {
+              send({ type: 'delta', text: chunk });
+            }
+            const savedMemory = saveMemory
+              ? await extractAndSaveMemory(sql, user.id, messageText, memories)
+              : null;
+            send({ type: 'done', savedMemory });
+          } catch (err) {
+            console.error('[unios-chat-stream]', err);
+            send({
+              type: 'error',
+              error: 'unios lost the thread for a moment. Please try again.',
+            });
+          } finally {
+            controller.close();
+          }
+        },
+      });
+
+      return new Response(stream, {
+        status: 200,
+        headers: {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-cache, no-transform',
+          connection: 'keep-alive',
+        },
+      });
     }
 
     return notFound('API route not found.');
