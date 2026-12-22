@@ -116,7 +116,7 @@ Go to **Site configuration → Environment variables** and add:
 | --- | --- | --- |
 | `DATABASE_URL` | Your Neon pooled connection string (`postgresql://...sslmode=require`) | Functions / Production |
 | `APP_URL` | `https://between.745482.xyz` | Runtime |
-| `NODE_ENV` | `production` | Functions |
+| `NODE_ENV` | `production` | Functions *(optional; `netlify.toml` sets `NPM_FLAGS = "--include=dev"` so Vite and TypeScript still install during builds)* |
 | `SPOTIFY_CLIENT_ID` | *(Optional)* Client ID from Spotify Developer Dashboard | Functions |
 | `SPOTIFY_CLIENT_SECRET` | *(Optional)* Client Secret from Spotify Developer Dashboard | Functions |
 | `SPOTIFY_REDIRECT_URI` | *(Optional)* `https://between.745482.xyz/api/spotify/callback` | Functions |
