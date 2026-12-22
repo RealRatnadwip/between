@@ -3,6 +3,8 @@ import type {
   SpaceInvitePreview,
   SpaceOverviewPayload,
   SpaceSummary,
+  SpotifyListeningPayload,
+  SpotifyStatusPayload,
   UserSummary,
   WorldObjectKey,
 } from '@/types/between';
@@ -178,5 +180,17 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  spotifyStatus() {
+    return requestJson<SpotifyStatusPayload>('/spotify/status');
+  },
+
+  spotifyListening() {
+    return requestJson<SpotifyListeningPayload>('/spotify/listening');
+  },
+
+  spotifyDisconnect() {
+    return requestJson<{ ok: boolean }>('/spotify/disconnect', { method: 'POST' });
   },
 };

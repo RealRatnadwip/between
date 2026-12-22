@@ -117,8 +117,23 @@ Go to **Site configuration → Environment variables** and add:
 | `DATABASE_URL` | Your Neon pooled connection string (`postgresql://...sslmode=require`) | Functions / Production |
 | `APP_URL` | `https://between.745482.xyz` | Runtime |
 | `NODE_ENV` | `production` | Functions |
+| `SPOTIFY_CLIENT_ID` | *(Optional)* Client ID from Spotify Developer Dashboard | Functions |
+| `SPOTIFY_CLIENT_SECRET` | *(Optional)* Client Secret from Spotify Developer Dashboard | Functions |
+| `SPOTIFY_REDIRECT_URI` | *(Optional)* `https://between.745482.xyz/api/spotify/callback` | Functions |
+| `SPOTIFY_TOKEN_KEY` | *(Optional)* Random secret for AES-256-GCM token encryption at rest | Functions |
 
-Do **not** set `VITE_DATABASE_URL` or expose any secret with a `VITE_` prefix.
+Do **not** set `VITE_DATABASE_URL`, `VITE_SPOTIFY_CLIENT_SECRET`, or expose any secret with a `VITE_` prefix.
+
+### Spotify Developer App Setup (Optional)
+
+1. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and click **Create app**.
+2. Add the exact **Redirect URI(s)**:
+   - Production: `https://between.745482.xyz/api/spotify/callback`
+   - Local dev: `http://localhost:5173/api/spotify/callback` (use the exact host you browse on so session cookies match)
+3. Under **User Management**, add both your Spotify email and your partner's Spotify email while the app is in Development Mode (Spotify requires allowlisting test users in dev mode).
+4. Copy **Client ID** and **Client Secret** into `.env` (locally) and Netlify Environment Variables (production).
+5. Run `npm run db:migrate` so `002_spotify_connections.sql` creates `spotify_connections`.
+6. Each partner signs into BETWEEN, opens `/app/settings`, and clicks **Connect Spotify**. The room will then show what your partner is currently playing (or their most recently played track).
 
 ---
 

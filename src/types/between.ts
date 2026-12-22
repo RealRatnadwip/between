@@ -136,3 +136,33 @@ export interface SpaceOverviewPayload {
   capsules: CapsuleItem[];
   sharedObjects: SharedObjectItem[];
 }
+
+export interface PartnerListeningState {
+  userId: string;
+  name: string;
+  connected: boolean;
+  displayName: string | null;
+  isPlaying: boolean;
+  title: string | null;
+  artist: string | null;
+  album: string | null;
+  albumArtUrl: string | null;
+  trackUrl: string | null;
+  playedAt: string | null;
+  progressMs: number | null;
+  durationMs: number | null;
+  isSample?: boolean;
+}
+
+export interface SpotifyListeningPayload {
+  configured: boolean;
+  self: PartnerListeningState;
+  partner: PartnerListeningState | null;
+}
+
+export interface SpotifyStatusPayload {
+  configured: boolean;
+  redirectUri: string;
+  selfConnected: boolean;
+  partnerConnected: boolean;
+}

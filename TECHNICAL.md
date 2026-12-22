@@ -221,6 +221,11 @@ All routes are served by `netlify/functions/api.ts` under `/api/*` with `Cache-C
 | `POST` | `/api/capsules` | Required | Creates date-locked capsule |
 | `POST` | `/api/capsules/:id/open` | Required | Marks capsule opened only if `NOW() >= open_at` (otherwise `403`) |
 | `POST` | `/api/shared-objects` | Required | Adds a keepsake object to `shared_objects` |
+| `GET` | `/api/spotify/status` | Required | Returns `{ configured, redirectUri, selfConnected, partnerConnected }` |
+| `GET` | `/api/spotify/connect` | Required | Sets CSRF `state` cookie and redirects to Spotify OAuth authorize URL |
+| `GET` | `/api/spotify/callback` | Required | Verifies state, exchanges code, encrypts tokens (`AES-256-GCM`), saves snapshot |
+| `GET` | `/api/spotify/listening` | Required | Returns both partners' live/last-played track (20s cache cooldown, auto token refresh) |
+| `POST` | `/api/spotify/disconnect` | Required | Deletes viewer's row from `spotify_connections` |
 
 ---
 

@@ -13,7 +13,20 @@ import {
   verifySpaceMembership,
   type AuthUser,
 } from './lib/auth';
+import {
+  buildAuthorizeUrl,
+  buildClearSpotifyStateCookie,
+  buildSpotifyStateCookie,
+  exchangeCodeForTokens,
+  fetchSpotifyProfile,
+  getSpotifyRedirectUri,
+  getUserListeningSnapshot,
+  isSpotifyConfigured,
+  saveInitialSpotifyConnection,
+  verifySpotifyState,
+} from './lib/spotify';
 import { getSql, hasDatabaseConfigured } from './lib/db';
+import crypto from 'node:crypto';
 import {
   badRequest,
   cleanText,
@@ -862,6 +875,120 @@ export default async function handler(request: Request): Promise<Response> {
       `;
       const overview = await loadSpaceOverview(sql, user);
       return json(overview, { status: 201 });
+    }
+
+    // ── Spotify OAuth & Listening Presence ───────────────────────
+    if (path === '/spotify/status' && method === 'GET') {
+      const space = await getUserSpace(sql, user.id);
+      const partner = space?.members.find((m) => m.id !== user.id);
+      const [selfSnap, partnerSnap] = await Promise.all([
+        sql`SELECT 1 FROM spotify_connections WHERE user_id = ${user.id} LIMIT 1`,
+        partner
+          ? sql`SELECT 1 FROM spotify_connections WHERE user_id = ${partner.id} LIMIT 1`
+          : Promise.resolve([]),
+      ]);
+      return json({
+        configured: isSpotifyConfigured(),
+        redirectUri: getSpotifyRedirectUri(request),
+        selfConnected: selfSnap.length > 0,
+        partnerConnected: partnerSnap.length > 0,
+      });
+    }
+
+    if (path === '/spotify/connect' && method === 'GET') {
+      if (!isSpotifyConfigured()) {
+        return new Response(null, {
+          status: 302,
+          headers: { location: '/app/settings?spotify=not_configured' },
+        });
+      }
+      const state = crypto.randomBytes(24).toString('base64url');
+      return new Response(null, {
+        status: 302,
+        headers: {
+          location: buildAuthorizeUrl(request, state),
+          'set-cookie': buildSpotifyStateCookie(state, request),
+          'cache-control': 'no-store',
+        },
+      });
+    }
+
+    if (path === '/spotify/callback' && method === 'GET') {
+      const url = new URL(request.url);
+      const oauthError = url.searchParams.get('error');
+      const code = url.searchParams.get('code');
+      const state = url.searchParams.get('state');
+      const clearCookie = buildClearSpotifyStateCookie(request);
+
+      if (oauthError) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: `/app/settings?spotify=cancelled`,
+            'set-cookie': clearCookie,
+          },
+        });
+      }
+      if (!isSpotifyConfigured() || !code || !verifySpotifyState(request, state)) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: `/app/settings?spotify=error`,
+            'set-cookie': clearCookie,
+          },
+        });
+      }
+
+      try {
+        const tokens = await exchangeCodeForTokens(request, code);
+        const profile = await fetchSpotifyProfile(tokens.access_token);
+        await saveInitialSpotifyConnection(sql, user.id, tokens, profile);
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: '/app/settings?spotify=connected',
+            'set-cookie': clearCookie,
+          },
+        });
+      } catch (err) {
+        console.error('[between-spotify-callback]', err);
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: '/app/settings?spotify=error',
+            'set-cookie': clearCookie,
+          },
+        });
+      }
+    }
+
+    if (path === '/spotify/listening' && method === 'GET') {
+      const space = await getUserSpace(sql, user.id);
+      const partner = space?.members.find((m) => m.id !== user.id);
+      const [selfListening, partnerListening] = await Promise.all([
+        getUserListeningSnapshot(sql, user.id),
+        partner ? getUserListeningSnapshot(sql, partner.id) : Promise.resolve(null),
+      ]);
+      return json({
+        configured: isSpotifyConfigured(),
+        self: {
+          userId: user.id,
+          name: user.displayName,
+          ...selfListening,
+        },
+        partner: partner
+          ? {
+              userId: partner.id,
+              name: partner.displayName,
+              ...partnerListening!,
+            }
+          : null,
+      });
+    }
+
+    if (path === '/spotify/disconnect' && method === 'POST') {
+      await sql`DELETE FROM spotify_connections WHERE user_id = ${user.id}`;
+      return json({ ok: true });
     }
 
     return notFound('API route not found.');
