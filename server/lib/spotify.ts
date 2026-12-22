@@ -234,6 +234,11 @@ async function fetchLiveTrackFromSpotify(accessToken: string) {
         progressMs: typeof data.progress_ms === 'number' ? data.progress_ms : null,
       };
     }
+  } else if (currentRes.status !== 204) {
+    const errText = await currentRes.text().catch(() => '');
+    console.warn(
+      `[between-spotify] currently-playing HTTP ${currentRes.status}: ${errText.slice(0, 140)}`
+    );
   }
 
   // 2. Fallback to most recently played track.
@@ -256,6 +261,11 @@ async function fetchLiveTrackFromSpotify(accessToken: string) {
         progressMs: null,
       };
     }
+  } else {
+    const errText = await recentRes.text().catch(() => '');
+    console.warn(
+      `[between-spotify] recently-played HTTP ${recentRes.status}: ${errText.slice(0, 140)}`
+    );
   }
 
   return null;
