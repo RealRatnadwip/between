@@ -327,8 +327,25 @@ export function UniosStoryScene({
 
           {step === 2 && (
             <>
-              <div className="flex justify-center" style={{ color: theme.accent }}>
-                <UniosBird size={78} variant="thinking" tone={prefs.coachingTone} />
+              <div className="flex flex-col items-center gap-1" style={{ color: theme.accent }}>
+                <UniosBird
+                  size={104}
+                  variant={
+                    prefs.memoryMode === 'off'
+                      ? 'sleepy'
+                      : prefs.memoryMode === 'infinity'
+                      ? 'fly'
+                      : 'thinking'
+                  }
+                  tone={prefs.coachingTone}
+                />
+                <span className="text-[11px] font-mono text-ink-faint">
+                  {prefs.memoryMode === 'off'
+                    ? 'resting — forgets after this chat'
+                    : prefs.memoryMode === 'infinity'
+                    ? 'soaring — remembers everything forever'
+                    : 'curious — keeps your latest 40 notes'}
+                </span>
               </div>
 
               <div className="space-y-2 max-w-md mx-auto">

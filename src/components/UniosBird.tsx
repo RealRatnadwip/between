@@ -3,7 +3,7 @@ import type { CoachingTone } from '@/types/between';
 
 interface UniosBirdProps {
   size?: number;
-  variant?: 'idle' | 'thinking' | 'hop' | 'fly' | 'pair';
+  variant?: 'idle' | 'thinking' | 'hop' | 'fly' | 'sleepy' | 'pair';
   tone?: CoachingTone;
   className?: string;
 }
@@ -75,15 +75,67 @@ function solveAvianLeg(
 /**
  * Evaluates a rich, 60fps 5.0-second choreography loop for the bird.
  */
-function evaluatePose(mode: 'idle' | 'thinking' | 'hop' | 'fly', tSec: number) {
+function evaluatePose(
+  mode: 'idle' | 'thinking' | 'hop' | 'fly' | 'sleepy',
+  tSec: number,
+  tone: CoachingTone = 'balanced'
+) {
+  if (mode === 'sleepy') {
+    // Drowsy tucked perch for "off" (ephemeral) memory mode: low crouch, slow breath, gentle droop.
+    const breath = Math.sin(tSec * 1.15) * 1.1;
+    return {
+      x: 0,
+      y: 3.6 + breath,
+      rot: 5.5 + Math.sin(tSec * 0.9) * 0.8,
+      footX: 0,
+      footY: 0,
+      wing: 3.5,
+      tail: 8,
+      airborne: false,
+      eyesClosed: true,
+    };
+  }
+
   if (mode === 'idle') {
+    // Subtle tone-specific idle personality!
+    if (tone === 'warm') {
+      const sway = Math.sin(tSec * 1.8) * 1.6;
+      return {
+        x: 0,
+        y: Math.sin(tSec * 1.8) * 1.8,
+        rot: sway * 1.1,
+        footX: 0,
+        footY: 0,
+        wing: -Math.abs(Math.sin(tSec * 1.2)) * 4,
+        tail: Math.sin(tSec * 1.8) * 3,
+        airborne: false,
+        eyesClosed: false,
+      };
+    }
+    if (tone === 'direct') {
+      // Crisp alert perch with quick little head-glance & sharp tail flick.
+      const cycle = tSec % 3.2;
+      const glance = cycle > 2.1 && cycle < 2.6 ? -4.5 * Math.sin(((cycle - 2.1) / 0.5) * Math.PI) : 0;
+      const tail = cycle > 2.2 && cycle < 2.5 ? -12 * Math.sin(((cycle - 2.2) / 0.3) * Math.PI) : 0;
+      return {
+        x: 0,
+        y: Math.sin(tSec * 2.6) * 0.8,
+        rot: glance,
+        footX: 0,
+        footY: 0,
+        wing: 0,
+        tail,
+        airborne: false,
+        eyesClosed: false,
+      };
+    }
     const breath = Math.sin(tSec * 2.1) * 1.4;
     const rot = Math.sin(tSec * 1.4) * 1.1;
     const tailCycle = tSec % 4.0;
     const tail = tailCycle > 3.2 && tailCycle < 3.7 ? -Math.sin(((tailCycle - 3.2) / 0.5) * Math.PI) * 9 : 0;
     const wingCycle = tSec % 4.8;
     const wing = wingCycle > 4.0 && wingCycle < 4.5 ? -Math.sin(((wingCycle - 4.0) / 0.5) * Math.PI) * 8 : 0;
-    return { x: 0, y: breath, rot, footX: 0, footY: 0, wing, tail, airborne: false };
+    return { x: 0, y: breath, rot, footX: 0, footY: 0, wing, tail, airborne: false, eyesClosed: false };
   }
 
   if (mode === 'thinking') {
@@ -91,7 +143,7 @@ function evaluatePose(mode: 'idle' | 'thinking' | 'hop' | 'fly', tSec: number) {
     const y = Math.sin(tSec * 2.4) * 1.2;
     const wing = -Math.abs(Math.sin(tSec * 2.4)) * 7;
     const tail = Math.sin(tSec * 3.1) * 5;
-    return { x: 0, y, rot, footX: 0, footY: 0, wing, tail, airborne: false };
+    return { x: 0, y, rot, footX: 0, footY: 0, wing, tail, airborne: false, eyesClosed: false };
   }
 
   if (mode === 'fly') {
@@ -101,7 +153,7 @@ function evaluatePose(mode: 'idle' | 'thinking' | 'hop' | 'fly', tSec: number) {
     const rot = Math.cos(p * Math.PI * 2) * 5 - 3;
     const wing = -28 + Math.sin(tSec * 18) * 32;
     const tail = Math.sin(tSec * 9) * 8;
-    return { x, y, rot, footX: x - 2, footY: y + 5, wing, tail, airborne: true };
+    return { x, y, rot, footX: x - 2, footY: y + 5, wing, tail, airborne: true, eyesClosed: false };
   }
 
   // HOP: full 5.0-second realistic sparrow sequence (60fps smooth!)
@@ -191,7 +243,7 @@ function evaluatePose(mode: 'idle' | 'thinking' | 'hop' | 'fly', tSec: number) {
     tail = -5 * Math.sin(k * Math.PI);
   }
 
-  return { x, y, rot, footX, footY, wing, tail, airborne };
+  return { x, y, rot, footX, footY, wing, tail, airborne, eyesClosed: false };
 }
 
 function BirdOutfit({ tone, accent }: { tone: CoachingTone; accent: string }) {
@@ -260,7 +312,7 @@ function ArticulatedBird({
   timeOffset = 0,
 }: {
   size: number;
-  mode: 'idle' | 'thinking' | 'hop' | 'fly';
+  mode: 'idle' | 'thinking' | 'hop' | 'fly' | 'sleepy';
   tone: CoachingTone;
   flip?: boolean;
   timeOffset?: number;
@@ -287,7 +339,11 @@ function ArticulatedBird({
 
     function tick(now: number) {
       const tSec = reduceMotion ? 0 : (now - start) / 1000 + timeOffset;
-      const { x, y, rot, footX, footY, wing, tail, airborne } = evaluatePose(mode, tSec);
+      const { x, y, rot, footX, footY, wing, tail, airborne, eyesClosed } = evaluatePose(
+        mode,
+        tSec,
+        tone
+      );
 
       bodyRef.current?.setAttribute(
         'transform',
@@ -296,9 +352,9 @@ function ArticulatedBird({
       wingRef.current?.setAttribute('transform', `rotate(${wing.toFixed(2)} 62 44)`);
       tailRef.current?.setAttribute('transform', `rotate(${tail.toFixed(2)} 47 47)`);
 
-      // Blink cleanly every ~4.4s
+      // Blink cleanly every ~4.4s (or stay drowsily closed in sleepy mode)
       const blink = (tSec + 1.1) % 4.4;
-      const eyeScale = blink > 4.18 && blink < 4.32 ? 0.14 : 1;
+      const eyeScale = eyesClosed ? 0.16 : blink > 4.18 && blink < 4.32 ? 0.14 : 1;
       eyeRef.current?.setAttribute(
         'transform',
         `translate(71.2 34.8) scale(1 ${eyeScale}) translate(-71.2 -34.8)`
