@@ -156,41 +156,75 @@ function buildDemoReply(prompt: string, tone: CoachingTone): string {
   ].join('\n');
 }
 
+function renderInlineMarkdown(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={idx} className="font-medium text-ink">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*')) {
+      return (
+        <em key={idx} className="italic text-ink-soft">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return (
+        <code key={idx} className="font-mono text-[12px] bg-paper-soft px-1 py-0.5 rounded-[2px]">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 function renderQuietMarkdown(text: string) {
   const lines = text.split('\n');
   return (
     <div className="space-y-1.5 text-[13.5px] leading-[1.6]">
       {lines.map((line, i) => {
-        if (!line.trim()) return <div key={i} className="h-1" />;
-        const isBullet = line.trim().startsWith('- ');
-        const content = isBullet ? line.trim().slice(2) : line;
-        const parts = content.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
-        const rendered = parts.map((part, idx) => {
-          if (part.startsWith('**') && part.endsWith('**')) {
-            return (
-              <strong key={idx} className="font-medium text-ink">
-                {part.slice(2, -2)}
-              </strong>
-            );
-          }
-          if (part.startsWith('*') && part.endsWith('*')) {
-            return (
-              <em key={idx} className="italic text-ink-soft">
-                {part.slice(1, -1)}
-              </em>
-            );
-          }
-          return <span key={idx}>{part}</span>;
-        });
-        if (isBullet) {
+        const trimmed = line.trim();
+        if (!trimmed) return <div key={i} className="h-1" />;
+
+        // Headings: #, ##, ###
+        const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+        if (headingMatch) {
           return (
-            <p key={i} className="pl-3 relative">
-              <span className="absolute left-0 text-ink-faint">·</span>
-              {rendered}
+            <p key={i} className="pt-1 font-serif text-[16.5px] leading-snug text-ink">
+              {renderInlineMarkdown(headingMatch[1])}
             </p>
           );
         }
-        return <p key={i}>{rendered}</p>;
+
+        // Blockquotes: > quote text
+        if (trimmed.startsWith('> ')) {
+          return (
+            <blockquote
+              key={i}
+              className="pl-3 pr-2 py-1.5 border-l-2 border-ink/20 bg-paper-warm/70 italic text-ink rounded-r-[3px]"
+            >
+              {renderInlineMarkdown(trimmed.slice(2))}
+            </blockquote>
+          );
+        }
+
+        // Unordered bullets: - item or * item
+        if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+          return (
+            <p key={i} className="pl-3 relative">
+              <span className="absolute left-0 text-ink-faint">·</span>
+              {renderInlineMarkdown(trimmed.slice(2))}
+            </p>
+          );
+        }
+
+        return <p key={i}>{renderInlineMarkdown(line)}</p>;
       })}
     </div>
   );
