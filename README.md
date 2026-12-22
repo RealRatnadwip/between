@@ -74,3 +74,5 @@ Each user gets their own private **unios** side panel (bottom sheet on mobile) p
 
 - [TECHNICAL.md](./TECHNICAL.md) — system architecture, database schema, API routes, auth, and security rules.
 - [DEPLOYMENT.md](./DEPLOYMENT.md) — clean-environment guide for Neon, Vercel, Spotify, and `between.745482.xyz`.
+
+:)
