@@ -163,7 +163,7 @@ export function AppShell({
               to={`${basePath}${to}`}
               end={end}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] transition-colors ${
+                `flex flex-col items-center justify-center gap-0.5 py-2.5 min-h-[52px] text-[10px] transition-colors ${
                   isActive ? 'text-ink font-medium' : 'text-ink-faint'
                 }`
               }
