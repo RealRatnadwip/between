@@ -243,15 +243,12 @@ export function UniosStoryScene({
         <div key={step} className="unios-step space-y-6 sm:space-y-8 text-center">
           {step === 0 && (
             <>
-              <div
-                className="mx-auto w-full max-w-sm py-8 sm:py-10 px-6 border rounded-xl flex items-center justify-center"
-                style={{
-                  backgroundColor: theme.surface,
-                  borderColor: theme.border,
-                  color: theme.ink,
-                }}
-              >
-                <UniosBird size={104} variant="pair" />
+              <div className="mx-auto w-full max-w-xl overflow-hidden rounded-xl">
+                <img
+                  src="/images/unios-arrival.jpg"
+                  alt="Two little birds perched on a sunlit windowsill — one in a terracotta scarf and one in a sage cloak"
+                  className="w-full h-auto object-cover mix-blend-multiply select-none"
+                />
               </div>
 
               <div className="space-y-3 max-w-lg mx-auto">
