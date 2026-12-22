@@ -178,7 +178,6 @@ export function checkRateLimit(key: string, maxRequests: number, windowMs: numbe
 export function getClientIp(request: Request): string {
   const forwarded =
     request.headers.get('x-vercel-forwarded-for') ||
-    request.headers.get('x-nf-client-connection-ip') ||
     request.headers.get('x-forwarded-for');
   if (forwarded) return forwarded.split(',')[0].trim();
   return 'local';

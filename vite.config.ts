@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-function netlifyApiDevPlugin(serverEnv: Record<string, string>): Plugin {
+function apiDevPlugin(serverEnv: Record<string, string>): Plugin {
   return {
     name: 'between-api-dev-middleware',
     configureServer(server) {
@@ -21,7 +21,7 @@ function netlifyApiDevPlugin(serverEnv: Record<string, string>): Plugin {
           return next();
         }
         try {
-          const mod = await server.ssrLoadModule('/netlify/functions/api.ts');
+          const mod = await server.ssrLoadModule('/server/api.ts');
           const handler = mod.default as (request: Request) => Promise<Response>;
 
           const host = req.headers.host || 'localhost:5173';
@@ -87,7 +87,7 @@ function netlifyApiDevPlugin(serverEnv: Record<string, string>): Plugin {
 export default defineConfig(({ mode }) => {
   const serverEnv = loadEnv(mode, process.cwd(), '');
   return {
-    plugins: [react(), tailwindcss(), netlifyApiDevPlugin(serverEnv)],
+    plugins: [react(), tailwindcss(), apiDevPlugin(serverEnv)],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

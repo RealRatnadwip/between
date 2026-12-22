@@ -52,15 +52,15 @@ Seeded entries are clearly marked `sample` so newly created demo items remain di
 ## Technology Stack
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, React Router
-- **Backend API:** Netlify Functions (TypeScript, Web `Request`/`Response` API)
+- **Backend API:** Vercel Serverless Functions (`api/index.ts` → shared `server/api.ts` Web `Request`/`Response` handler)
 - **Database:** Neon PostgreSQL (`@neondatabase/serverless`) with version-controlled SQL migrations
 - **Auth:** Server-side `scrypt` password hashing and SHA-256 hashed HTTP-only sessions
 
 ## Project Status
 
-Hackathon MVP — locally built and verified with a complete interactive demo (`/app/demo`), full Neon PostgreSQL schema and server-side API handlers (`netlify/functions/api.ts`), and Netlify deployment configuration (`netlify.toml`). Live cloud database provisioning, Netlify site creation, and DNS configuration for `between.745482.xyz` are documented in `DEPLOYMENT.md` and still require manual account setup.
+Hackathon MVP — locally built and verified with a complete interactive demo (`/app/demo`), full Neon PostgreSQL schema, private Neon media storage, Spotify OAuth listening presence, server-side API handlers (`server/api.ts`), and Vercel deployment configuration (`vercel.json`). Live cloud database provisioning, Vercel project setup, Spotify credentials, and DNS configuration for `between.745482.xyz` are documented in `DEPLOYMENT.md`.
 
 ## Further Documentation
 
 - [TECHNICAL.md](./TECHNICAL.md) — system architecture, database schema, API routes, auth, and security rules.
-- [DEPLOYMENT.md](./DEPLOYMENT.md) — clean-environment guide for Neon, Netlify, and `between.745482.xyz`.
+- [DEPLOYMENT.md](./DEPLOYMENT.md) — clean-environment guide for Neon, Vercel, Spotify, and `between.745482.xyz`.

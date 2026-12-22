@@ -6,14 +6,14 @@ This document describes the actual architecture, code paths, database schema, an
 
 ## 1. System Architecture
 
-BETWEEN runs as a Vite + React single-page application paired with a single TypeScript Netlify Function router (`netlify/functions/api.ts`) backed by Neon PostgreSQL. In local development, a custom Vite middleware plugin in `vite.config.ts` mounts the exact same `netlify/functions/api.ts` handler at `/api/*`, keeping local and production behavior aligned.
+BETWEEN runs as a Vite + React single-page application paired with a Vercel Serverless Function entrypoint (`api/index.ts`) that adapts Node requests to a shared TypeScript Web `Request`/`Response` router (`server/api.ts`) backed by Neon PostgreSQL. In local development, a custom Vite middleware plugin in `vite.config.ts` mounts the exact same `server/api.ts` handler at `/api/*`, keeping local and production behavior aligned.
 
 ```mermaid
 flowchart LR
   Browser["Browser (React + Router)"]
   SPA["Static Assets / SPA (dist/)"]
   Demo["Demo Local Store (localStorage)"]
-  API["Netlify Function (/api/* -> api.ts)"]
+  API["Vercel Function (/api/* -> api/index.ts -> server/api.ts)"]
   Neon["Neon PostgreSQL (HTTP serverless)"]
 
   Browser -->|"Public & app routes"| SPA
@@ -32,7 +32,7 @@ flowchart LR
 | Styling | Tailwind CSS v4 (`@tailwindcss/vite`) | Custom theme tokens in `src/index.css` without heavy component kits |
 | Routing | React Router v7 | Clean separation between public landing, auth, demo, and live app routes |
 | Icons | `lucide-react` | Thin-stroke restrained iconography |
-| API | Netlify Functions (`netlify/functions/api.ts`) | Zero-server hosting on Netlify with Web `Request`/`Response` |
+| API | Vercel Serverless Functions (`api/index.ts` → `server/api.ts`) | Zero-server hosting on Vercel with Web `Request`/`Response` |
 | Database | Neon PostgreSQL via `@neondatabase/serverless` | Serverless HTTP driver; avoids exhausting TCP connections on function cold starts |
 | Auth | `node:crypto` `scryptSync` + `sessions` table | No native bcrypt bindings; reliable on serverless Node runtimes |
 
@@ -45,13 +45,15 @@ between/
 ├── db/
 │   └── migrations/
 │       └── 001_initial_schema.sql   # Version-controlled PostgreSQL schema + prompt seeds
-├── netlify/
-│   └── functions/
-│       ├── api.ts                   # REST API router for /api/*
-│       └── lib/
-│           ├── auth.ts              # Password hashing, sessions, cookies, membership checks
-│           ├── db.ts                # Neon client factory & DATABASE_URL check
-│           └── http.ts              # JSON responses, UUID/text/URL validators
+├── api/
+│   └── index.ts                     # Vercel Node serverless adapter for /api/*
+├── server/
+│   ├── api.ts                       # Shared REST API router (Web Request/Response)
+│   └── lib/
+│       ├── auth.ts                  # Password hashing, sessions, cookies, membership checks
+│       ├── db.ts                    # Neon client factory & cell endpoint config
+│       ├── http.ts                  # JSON responses, UUID/text/URL validators
+│       └── spotify.ts               # Spotify OAuth, AES-256-GCM encryption, playback sync
 ├── public/
 │   ├── favicon.svg
 │   └── images/                      # Editorial analog SVG plates (sky, tea, bookstore, mugs)
@@ -85,7 +87,7 @@ between/
 │   ├── App.tsx                      # Route definitions
 │   ├── index.css                    # Design tokens & paper/tracing-sheet utilities
 │   └── main.tsx                     # React entry point
-├── netlify.toml                     # Build, API redirect precedence, security headers
+├── vercel.json                      # Build, API rewrite precedence, security headers
 ├── vite.config.ts                   # Vite config + /api/* dev middleware
 ├── README.md
 ├── TECHNICAL.md
@@ -198,7 +200,7 @@ sequenceDiagram
 
 ## 8. API Routes
 
-All routes are served by `netlify/functions/api.ts` under `/api/*` with `Cache-Control: no-store`.
+All routes are served by `api/index.ts` → `server/api.ts` under `/api/*` with `Cache-Control: no-store`.
 
 | Method | Path | Auth | Behavior |
 | --- | --- | --- | --- |
@@ -240,7 +242,7 @@ See `.env.example`.
 
 - `DATABASE_URL` (**required for live accounts**, server-side only; never prefix with `VITE_`).
 - `APP_URL` (optional; documents the canonical origin, e.g. `https://between.745482.xyz`).
-- `NODE_ENV` (`development` locally, `production` on Netlify to force `Secure` cookies).
+- `NODE_ENV` (`development` locally; do not force during Vercel dependency install).
 - `MEDIA_STORAGE_*` (optional placeholders for future external object storage).
 - `AI_PROVIDER_API_KEY` (optional placeholder; **not used** in the MVP).
 
@@ -255,12 +257,12 @@ See `.env.example`.
 
 ## 11. Security Considerations
 
-- **Parameterized SQL:** All queries in `netlify/functions/api.ts` use Neon tagged-template parameterization.
+- **Parameterized SQL:** All queries in `server/api.ts` use Neon tagged-template parameterization.
 - **Authorization:** Every mutation/read scoped by an ID checks `verifySpaceMembership(sql, spaceId, user.id)` server-side.
 - **Time-lock enforcement:** Locked capsules return `body: null` to non-authors, and `POST /api/capsules/:id/open` returns `403` when `open_at > NOW()`.
 - **Same Moment secrecy:** Unrevealed partner responses return `body: null`.
 - **Safe URL rendering:** `validateOptionalUrl()` on the server and `isSafeExternalUrl()` on the client reject `javascript:` and `data:` URLs.
-- **HTTP security headers:** Set in `netlify.toml` (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on `/api/*`).
+- **HTTP security headers:** Set in `vercel.json` (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on `/api/*`).
 - **Rate limiting:** Best-effort in-memory sliding window on `/auth/signup` and `/auth/login`. Because serverless instances do not share memory, replace with Upstash Redis or edge rate limiting if traffic grows.
 
 ---

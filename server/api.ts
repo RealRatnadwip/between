@@ -73,9 +73,7 @@ function matchesImageMagicBytes(buf: Buffer, mimeType: string): boolean {
 function normalizeApiPath(rawUrl: string): string {
   const url = new URL(rawUrl);
   let p = url.pathname;
-  if (p.startsWith('/.netlify/functions/api')) {
-    p = p.slice('/.netlify/functions/api'.length);
-  } else if (p.startsWith('/api')) {
+  if (p.startsWith('/api')) {
     p = p.slice('/api'.length);
   }
   if (!p.startsWith('/')) p = `/${p}`;
@@ -1183,7 +1181,3 @@ export default async function handler(request: Request): Promise<Response> {
     return json({ error: 'Something went wrong while reaching your space.' }, { status: 500 });
   }
 }
-
-export const config = {
-  path: ['/api/*', '/.netlify/functions/api/*'],
-};
