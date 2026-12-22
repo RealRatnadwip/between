@@ -2,12 +2,17 @@ import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { neon } from '@neondatabase/serverless';
+import { neon, neonConfig } from '@neondatabase/serverless';
 
 // Prefer IPv4 DNS results so Node fetch avoids broken IPv6 routes on some networks.
 if (typeof dns.setDefaultResultOrder === 'function') {
   dns.setDefaultResultOrder('ipv4first');
 }
+
+// Neon's newer regional cell hosts (e.g. *.c-11.us-east-2.aws.neon.tech) do not
+// serve the legacy api.<region> hostname used by @neondatabase/serverless v0.10.
+// Post SQL over HTTPS directly to the endpoint host instead (the modern Neon default).
+neonConfig.fetchEndpoint = (host) => `https://${host}/sql`;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
