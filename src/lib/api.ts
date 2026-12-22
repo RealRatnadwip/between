@@ -204,6 +204,10 @@ export const api = {
     );
   },
 
+  leaveSpace() {
+    return requestJson<SpaceOverviewPayload>('/spaces/leave', { method: 'POST' });
+  },
+
   deleteSpace() {
     return requestJson<SpaceOverviewPayload>('/spaces', { method: 'DELETE' });
   },

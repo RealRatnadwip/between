@@ -1088,7 +1088,33 @@ export default async function handler(request: Request): Promise<Response> {
       });
     }
 
-    // ── Delete Room & Delete Account ─────────────────────────────
+    // ── Leave Room, Delete Room & Delete Account ─────────────────
+    if (path === '/spaces/leave' && method === 'POST') {
+      const existing = await getUserSpace(sql, user.id);
+      if (!existing) return notFound('You are not in a room.');
+
+      await sql`
+        DELETE FROM space_members
+        WHERE space_id = ${existing.id} AND user_id = ${user.id}
+      `;
+
+      const remainingRows = await sql`
+        SELECT user_id FROM space_members WHERE space_id = ${existing.id} LIMIT 1
+      `;
+      if (remainingRows.length === 0) {
+        // Auto-delete room and all room data/media when no members remain.
+        await sql`DELETE FROM spaces WHERE id = ${existing.id}`;
+      } else {
+        await sql`
+          UPDATE spaces SET created_by = ${String(remainingRows[0].user_id)}
+          WHERE id = ${existing.id} AND created_by = ${user.id}
+        `;
+      }
+
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview);
+    }
+
     if (path === '/spaces' && method === 'DELETE') {
       const existing = await getUserSpace(sql, user.id);
       if (!existing) return notFound('You are not in a room.');
@@ -1113,10 +1139,8 @@ export default async function handler(request: Request): Promise<Response> {
       if (space) {
         const remainingPartner = space.members.find((m) => m.id !== user.id);
         if (!remainingPartner) {
-          // Last member leaving: remove the entire room and all room media.
           await sql`DELETE FROM spaces WHERE id = ${space.id}`;
         } else {
-          // Transfer creator ownership so deleting user never leaves broken ownership.
           await sql`
             UPDATE spaces SET created_by = ${remainingPartner.id}
             WHERE id = ${space.id} AND created_by = ${user.id}
@@ -1125,6 +1149,13 @@ export default async function handler(request: Request): Promise<Response> {
       }
 
       await sql`DELETE FROM users WHERE id = ${user.id}`;
+      // Safety sweep: ensure no empty orphan room can remain.
+      await sql`
+        DELETE FROM spaces s
+        WHERE NOT EXISTS (
+          SELECT 1 FROM space_members sm WHERE sm.space_id = s.id
+        )
+      `;
       return json(
         { ok: true },
         { headers: { 'set-cookie': buildClearSessionCookie(request) } }

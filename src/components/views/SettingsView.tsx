@@ -25,6 +25,9 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
   const [spotifyNotice, setSpotifyNotice] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
 
+  const [confirmLeaveRoom, setConfirmLeaveRoom] = useState(false);
+  const [leavingRoom, setLeavingRoom] = useState(false);
+
   const [confirmDeleteRoom, setConfirmDeleteRoom] = useState(false);
   const [deletingRoom, setDeletingRoom] = useState(false);
 
@@ -91,6 +94,20 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
       setSpotifyNotice(err instanceof Error ? err.message : 'Could not unlink Spotify.');
     } finally {
       setDisconnecting(false);
+    }
+  }
+
+  async function handleLeaveRoom() {
+    setDangerError(null);
+    setLeavingRoom(true);
+    try {
+      await api.leaveSpace();
+      setConfirmLeaveRoom(false);
+      await onSpaceUpdated?.();
+    } catch (err) {
+      setDangerError(err instanceof Error ? err.message : 'Could not leave this room.');
+    } finally {
+      setLeavingRoom(false);
     }
   }
 
@@ -346,48 +363,96 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
         )}
 
         {space && (
-          <div className="py-4 border-y border-line space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-medium text-ink">Delete room</p>
-                <p className="text-xs text-ink-muted">
-                  Deletes &ldquo;{space.name}&rdquo; along with all shared moments, photos,
-                  diary entries, letters, and keepsakes for both members.
-                </p>
+          <div className="py-4 border-y border-line space-y-5">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium text-ink">Leave room</p>
+                  <p className="text-xs text-ink-muted">
+                    Removes you from &ldquo;{space.name}&rdquo;. If no one else is left inside,
+                    the room and its media are automatically deleted.
+                  </p>
+                </div>
+                {!confirmLeaveRoom && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmLeaveRoom(true);
+                      setConfirmDeleteRoom(false);
+                      setDangerError(null);
+                    }}
+                    className="btn-soft !py-1.5 !px-3.5 !text-xs shrink-0"
+                  >
+                    Leave room
+                  </button>
+                )}
               </div>
-              {!confirmDeleteRoom && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConfirmDeleteRoom(true);
-                    setDangerError(null);
-                  }}
-                  className="btn-soft !py-1.5 !px-3.5 !text-xs hover:!border-rust hover:!text-rust shrink-0"
-                >
-                  Delete room
-                </button>
+
+              {confirmLeaveRoom && (
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={leavingRoom}
+                    onClick={handleLeaveRoom}
+                    className="btn-warm !py-1.5 !px-4 !text-xs"
+                  >
+                    {leavingRoom ? 'Leaving...' : 'Yes, leave room'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmLeaveRoom(false)}
+                    className="text-xs text-ink-muted hover:text-ink cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
               )}
             </div>
 
-            {confirmDeleteRoom && (
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  disabled={deletingRoom}
-                  onClick={handleDeleteRoom}
-                  className="bg-rust text-paper text-xs px-4 py-1.5 rounded-[3px] hover:bg-ink transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {deletingRoom ? 'Deleting room...' : 'Yes, delete room permanently'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDeleteRoom(false)}
-                  className="text-xs text-ink-muted hover:text-ink cursor-pointer"
-                >
-                  Cancel
-                </button>
+            <div className="pt-4 border-t border-line/70 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium text-ink">Delete room</p>
+                  <p className="text-xs text-ink-muted">
+                    Deletes &ldquo;{space.name}&rdquo; along with all shared moments, photos,
+                    diary entries, letters, and keepsakes for both members.
+                  </p>
+                </div>
+                {!confirmDeleteRoom && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmDeleteRoom(true);
+                      setConfirmLeaveRoom(false);
+                      setDangerError(null);
+                    }}
+                    className="btn-soft !py-1.5 !px-3.5 !text-xs hover:!border-rust hover:!text-rust shrink-0"
+                  >
+                    Delete room
+                  </button>
+                )}
               </div>
-            )}
+
+              {confirmDeleteRoom && (
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={deletingRoom}
+                    onClick={handleDeleteRoom}
+                    className="bg-rust text-paper text-xs px-4 py-1.5 rounded-[3px] hover:bg-ink transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {deletingRoom ? 'Deleting room...' : 'Yes, delete room permanently'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteRoom(false)}
+                    className="text-xs text-ink-muted hover:text-ink cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
