@@ -237,6 +237,24 @@ label[for] {
   touch-action: manipulation;
 }
 
+@media (max-width: 640px) {
+  /* Keep form text at 16px so iOS does not zoom on focus. */
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  .btn-warm,
+  .btn-soft {
+    min-height: 44px;
+  }
+
+  .field-quiet {
+    padding: 0.7rem 0.8rem;
+  }
+}
+
 .pt-safe {
   padding-top: env(safe-area-inset-top);
 }
