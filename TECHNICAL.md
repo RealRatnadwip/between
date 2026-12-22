@@ -216,6 +216,7 @@ All routes are served by `api/index.ts` → `server/api.ts` under `/api/*` with 
 | `PATCH` | `/api/spaces/partner-nickname` | Required | Sets or clears the partner's nickname (`user_id <> caller`); users cannot set their own nickname |
 | `POST` | `/api/spaces/join` | Required | Joins space by invite code (enforces max 2 members; idempotent if already in same room) |
 | `DELETE` | `/api/spaces` | Required | Deletes the viewer's shared room and cascades all moments, media, diary, letters, and objects |
+| `PATCH` | `/api/account/timezone` | Required | Validates IANA timezone and updates `users.timezone` |
 | `DELETE` | `/api/account` | Required | Verifies password, transfers ownership or deletes empty room, deletes user, clears session |
 | `POST` | `/api/media` | Required | Validates image MIME + magic bytes (max 2 MB) and stores binary `BYTEA` privately in `media_files` |
 | `GET` | `/api/media/:id` | Required | Verifies `space_members` access and streams private binary image with `nosniff` |

@@ -1,8 +1,47 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Copy, Check, LogOut, Disc3 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '@/lib/api';
+import { formatLocalTimeForZone } from '@/lib/format';
 import type { SpaceSummary, SpotifyStatusPayload, UserSummary } from '@/types/between';
+
+const FALLBACK_TIMEZONES = [
+  'UTC',
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Los_Angeles',
+  'America/Toronto',
+  'America/Sao_Paulo',
+  'Europe/London',
+  'Europe/Paris',
+  'Europe/Berlin',
+  'Europe/Madrid',
+  'Asia/Kolkata',
+  'Asia/Calcutta',
+  'Asia/Dubai',
+  'Asia/Singapore',
+  'Asia/Tokyo',
+  'Asia/Seoul',
+  'Australia/Sydney',
+  'Pacific/Auckland',
+];
+
+function getAvailableTimezones(current: string): string[] {
+  let list: string[] = FALLBACK_TIMEZONES;
+  try {
+    const intl = Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] };
+    if (typeof intl.supportedValuesOf === 'function') {
+      list = intl.supportedValuesOf('timeZone');
+    }
+  } catch {
+    // Use fallback list.
+  }
+  if (current && !list.includes(current)) {
+    return [current, ...list];
+  }
+  return list;
+}
 
 interface SettingsViewProps {
   user: UserSummary;
@@ -41,6 +80,11 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
   const [deletePassword, setDeletePassword] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [dangerError, setDangerError] = useState<string | null>(null);
+
+  const [timezone, setTimezone] = useState(user.timezone || 'UTC');
+  const [savingTimezone, setSavingTimezone] = useState(false);
+  const [timezoneNotice, setTimezoneNotice] = useState<string | null>(null);
+  const timezoneOptions = useMemo(() => getAvailableTimezones(timezone), [timezone]);
 
   const inviteUrl =
     space && typeof window !== 'undefined'
@@ -118,6 +162,22 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
       setSpotifyNotice(err instanceof Error ? err.message : 'Could not unlink Spotify.');
     } finally {
       setDisconnecting(false);
+    }
+  }
+
+  async function handleSaveTimezone(e: FormEvent) {
+    e.preventDefault();
+    setSavingTimezone(true);
+    setTimezoneNotice(null);
+    try {
+      await api.updateTimezone(timezone);
+      await onSpaceUpdated?.();
+      setTimezoneNotice('Timezone updated.');
+      setTimeout(() => setTimezoneNotice(null), 2000);
+    } catch (err) {
+      setTimezoneNotice(err instanceof Error ? err.message : 'Could not update timezone.');
+    } finally {
+      setSavingTimezone(false);
     }
   }
 
@@ -393,7 +453,7 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
         </section>
       )}
 
-      <section className="pt-6 border-t border-line space-y-4">
+      <section className="pt-6 border-t border-line space-y-5">
         <div className="flex flex-wrap gap-8 text-sm">
           <div>
             <p className="text-xs text-ink-faint">Name</p>
@@ -405,11 +465,43 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
               <p className="text-ink">{user.email}</p>
             </div>
           )}
-          <div>
-            <p className="text-xs text-ink-faint">Timezone</p>
-            <p className="text-ink-soft font-mono text-xs mt-0.5">{user.timezone}</p>
-          </div>
         </div>
+
+        <form onSubmit={handleSaveTimezone} className="space-y-2.5 max-w-md">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="account-timezone" className="text-xs text-ink-muted">
+              Timezone ({formatLocalTimeForZone(timezone)})
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                if (detected) setTimezone(detected);
+              }}
+              className="text-xs text-ink-muted underline underline-offset-4 hover:text-ink cursor-pointer"
+            >
+              Use this device
+            </button>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <select
+              id="account-timezone"
+              value={timezone}
+              onChange={(e) => setTimezone(e.target.value)}
+              className="field-quiet flex-1 text-sm"
+            >
+              {timezoneOptions.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
+                </option>
+              ))}
+            </select>
+            <button type="submit" disabled={savingTimezone} className="btn-soft shrink-0">
+              {savingTimezone ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+          {timezoneNotice && <p className="text-xs text-ink-muted">{timezoneNotice}</p>}
+        </form>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
           <Link

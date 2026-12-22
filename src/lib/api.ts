@@ -225,6 +225,13 @@ export const api = {
     return requestJson<SpaceOverviewPayload>('/spaces', { method: 'DELETE' });
   },
 
+  updateTimezone(timezone: string) {
+    return requestJson<SpaceOverviewPayload>('/account/timezone', {
+      method: 'PATCH',
+      body: JSON.stringify({ timezone }),
+    });
+  },
+
   deleteAccount(password: string) {
     return requestJson<{ ok: boolean }>('/account', {
       method: 'DELETE',

@@ -1174,6 +1174,21 @@ export default async function handler(request: Request): Promise<Response> {
       return json(overview);
     }
 
+    if (path === '/account/timezone' && method === 'PATCH') {
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid request body.');
+      const timezone = cleanText(body.timezone, 64);
+      if (!timezone) return badRequest('Choose a valid timezone.');
+      try {
+        new Intl.DateTimeFormat(undefined, { timeZone: timezone });
+      } catch {
+        return badRequest('Invalid IANA timezone.');
+      }
+      await sql`UPDATE users SET timezone = ${timezone} WHERE id = ${user.id}`;
+      const overview = await loadSpaceOverview(sql, { ...user, timezone });
+      return json(overview);
+    }
+
     if (path === '/account' && method === 'DELETE') {
       const body = await readJsonBody(request);
       const password = typeof body?.password === 'string' ? body.password : '';
