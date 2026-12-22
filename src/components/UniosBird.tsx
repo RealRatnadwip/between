@@ -34,7 +34,7 @@ function transformPoint(
   tx: number,
   ty: number,
   rotDeg: number,
-  cx = 60,
+  cx = 62,
   cy = 48
 ) {
   const rad = (rotDeg * Math.PI) / 180;
@@ -47,20 +47,19 @@ function transformPoint(
 
 /**
  * Solves a 2-segment avian leg (hip -> backward knee -> foot).
- * Ensures natural sparrow knee bend pointing toward the tail.
  */
 function solveAvianLeg(
   hipX: number,
   hipY: number,
   footX: number,
   footY: number,
-  l1 = 10.6,
-  l2 = 10.6
+  l1 = 8.6,
+  l2 = 8.6
 ) {
   const dx = footX - hipX;
   const dy = footY - hipY;
   const maxReach = l1 + l2 - 0.15;
-  const dist = Math.min(maxReach, Math.max(2.5, Math.hypot(dx, dy)));
+  const dist = Math.min(maxReach, Math.max(2.2, Math.hypot(dx, dy)));
   const baseAngle = Math.atan2(dy, dx);
   const cosA = (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist);
   const bend = Math.acos(Math.max(-1, Math.min(1, cosA)));
@@ -72,54 +71,50 @@ function solveAvianLeg(
   };
 }
 
-/**
- * Evaluates a rich, 60fps 5.0-second choreography loop for the bird.
- */
 function evaluatePose(
   mode: 'idle' | 'thinking' | 'hop' | 'fly' | 'sleepy',
   tSec: number,
   tone: CoachingTone = 'balanced'
 ) {
   if (mode === 'sleepy') {
-    // Drowsy tucked perch for "off" (ephemeral) memory mode: low crouch, slow breath, gentle droop.
     const breath = Math.sin(tSec * 1.15) * 1.1;
     return {
       x: 0,
-      y: 3.6 + breath,
-      rot: 5.5 + Math.sin(tSec * 0.9) * 0.8,
+      y: 3.4 + breath,
+      rot: 5.2 + Math.sin(tSec * 0.9) * 0.8,
       footX: 0,
       footY: 0,
-      wing: 3.5,
-      tail: 8,
+      wing: 3,
+      tail: 7,
       airborne: false,
       eyesClosed: true,
     };
   }
 
   if (mode === 'idle') {
-    // Subtle tone-specific idle personality!
     if (tone === 'warm') {
-      const sway = Math.sin(tSec * 1.8) * 1.6;
+      const sway = Math.sin(tSec * 1.8) * 1.4;
       return {
         x: 0,
-        y: Math.sin(tSec * 1.8) * 1.8,
+        y: Math.sin(tSec * 1.8) * 1.6,
         rot: sway * 1.1,
         footX: 0,
         footY: 0,
-        wing: -Math.abs(Math.sin(tSec * 1.2)) * 4,
+        wing: -Math.abs(Math.sin(tSec * 1.2)) * 3.5,
         tail: Math.sin(tSec * 1.8) * 3,
         airborne: false,
         eyesClosed: false,
       };
     }
     if (tone === 'direct') {
-      // Crisp alert perch with quick little head-glance & sharp tail flick.
       const cycle = tSec % 3.2;
-      const glance = cycle > 2.1 && cycle < 2.6 ? -4.5 * Math.sin(((cycle - 2.1) / 0.5) * Math.PI) : 0;
-      const tail = cycle > 2.2 && cycle < 2.5 ? -12 * Math.sin(((cycle - 2.2) / 0.3) * Math.PI) : 0;
+      const glance =
+        cycle > 2.1 && cycle < 2.6 ? -4.2 * Math.sin(((cycle - 2.1) / 0.5) * Math.PI) : 0;
+      const tail =
+        cycle > 2.2 && cycle < 2.5 ? -11 * Math.sin(((cycle - 2.2) / 0.3) * Math.PI) : 0;
       return {
         x: 0,
-        y: Math.sin(tSec * 2.6) * 0.8,
+        y: Math.sin(tSec * 2.6) * 0.7,
         rot: glance,
         footX: 0,
         footY: 0,
@@ -129,39 +124,40 @@ function evaluatePose(
         eyesClosed: false,
       };
     }
-    const breath = Math.sin(tSec * 2.1) * 1.4;
-    const rot = Math.sin(tSec * 1.4) * 1.1;
+    const breath = Math.sin(tSec * 2.1) * 1.3;
+    const rot = Math.sin(tSec * 1.4) * 1.0;
     const tailCycle = tSec % 4.0;
-    const tail = tailCycle > 3.2 && tailCycle < 3.7 ? -Math.sin(((tailCycle - 3.2) / 0.5) * Math.PI) * 9 : 0;
+    const tail =
+      tailCycle > 3.2 && tailCycle < 3.7
+        ? -Math.sin(((tailCycle - 3.2) / 0.5) * Math.PI) * 8
+        : 0;
     const wingCycle = tSec % 4.8;
-    const wing = wingCycle > 4.0 && wingCycle < 4.5 ? -Math.sin(((wingCycle - 4.0) / 0.5) * Math.PI) * 8 : 0;
+    const wing =
+      wingCycle > 4.0 && wingCycle < 4.5
+        ? -Math.sin(((wingCycle - 4.0) / 0.5) * Math.PI) * 7
+        : 0;
     return { x: 0, y: breath, rot, footX: 0, footY: 0, wing, tail, airborne: false, eyesClosed: false };
   }
 
   if (mode === 'thinking') {
-    const rot = Math.sin(tSec * 2.4) * 5.5;
-    const y = Math.sin(tSec * 2.4) * 1.2;
-    const wing = -Math.abs(Math.sin(tSec * 2.4)) * 7;
-    const tail = Math.sin(tSec * 3.1) * 5;
+    const rot = Math.sin(tSec * 2.4) * 5.2;
+    const y = Math.sin(tSec * 2.4) * 1.1;
+    const wing = -Math.abs(Math.sin(tSec * 2.4)) * 6.5;
+    const tail = Math.sin(tSec * 3.1) * 4.5;
     return { x: 0, y, rot, footX: 0, footY: 0, wing, tail, airborne: false, eyesClosed: false };
   }
 
   if (mode === 'fly') {
     const p = (tSec % 3.2) / 3.2;
-    const x = Math.sin(p * Math.PI * 2) * 11;
-    const y = -16 + Math.sin(p * Math.PI * 4) * 4.5;
-    const rot = Math.cos(p * Math.PI * 2) * 5 - 3;
-    const wing = -28 + Math.sin(tSec * 18) * 32;
+    const x = Math.sin(p * Math.PI * 2) * 10;
+    const y = -15 + Math.sin(p * Math.PI * 4) * 4.2;
+    const rot = Math.cos(p * Math.PI * 2) * 4.5 - 3;
+    const wing = -26 + Math.sin(tSec * 18) * 30;
     const tail = Math.sin(tSec * 9) * 8;
     return { x, y, rot, footX: x - 2, footY: y + 5, wing, tail, airborne: true, eyesClosed: false };
   }
 
-  // HOP: full 5.0-second realistic sparrow sequence (60fps smooth!)
-  // 0.0-0.9s: calm alert perch + subtle look
-  // 0.9-1.85s: planted crouch -> snappy Hop 1 forward -> cushioned landing
-  // 1.85-2.55s: pause & curious head bob
-  // 2.55-3.65s: planted crouch -> Hop 2 playful flutter-hop back -> soft landing
-  // 3.65-5.0s: happy settle flutter & blink
+  // HOP: smooth 60fps 5.0-second realistic sparrow choreography
   const t = tSec % 5.0;
   let x = 0;
   let y = 0;
@@ -173,103 +169,112 @@ function evaluatePose(
   let airborne = false;
 
   if (t < 0.9) {
-    y = Math.sin((t / 0.9) * Math.PI * 2) * 1.1;
-    rot = Math.sin((t / 0.9) * Math.PI) * -2;
+    y = Math.sin((t / 0.9) * Math.PI * 2) * 1.0;
+    rot = Math.sin((t / 0.9) * Math.PI) * -1.8;
   } else if (t < 1.18) {
-    // Deep planted crouch (feet stay at 0, chest leans forward)
     const k = smooth((t - 0.9) / 0.28);
-    y = 5.5 * k;
-    rot = 9 * k;
-    tail = 10 * k;
+    y = 4.6 * k;
+    rot = 8 * k;
+    tail = 8 * k;
   } else if (t < 1.62) {
-    // Hop 1 forward arc
     airborne = true;
     const k = (t - 1.18) / 0.44;
     const arc = Math.sin(k * Math.PI);
-    x = lerp(0, 12, k);
+    x = lerp(0, 11, k);
     footX = x;
-    y = lerp(5.5, 0, Math.min(1, k * 2.2)) - arc * 16;
-    footY = -arc * 12;
-    rot = lerp(9, -7, arc) * (1 - k * 0.4);
-    wing = -arc * 24 - Math.sin(k * Math.PI * 2) * 8;
-    tail = -arc * 13;
+    y = lerp(4.6, 0, Math.min(1, k * 2.2)) - arc * 15;
+    footY = -arc * 11;
+    rot = lerp(8, -6.5, arc) * (1 - k * 0.4);
+    wing = -arc * 22 - Math.sin(k * Math.PI * 2) * 7;
+    tail = -arc * 12;
   } else if (t < 1.85) {
-    // Cushioned landing absorb
     const k = Math.sin(((t - 1.62) / 0.23) * Math.PI);
-    x = 12;
-    footX = 12;
-    y = 4.2 * k;
-    rot = 6 * k;
-    tail = 9 * k;
+    x = 11;
+    footX = 11;
+    y = 3.8 * k;
+    rot = 5.5 * k;
+    tail = 8 * k;
   } else if (t < 2.55) {
-    // Alert pause & sparrow look-around bob
-    x = 12;
-    footX = 12;
+    x = 11;
+    footX = 11;
     const k = (t - 1.85) / 0.7;
-    rot = -3.5 * Math.sin(k * Math.PI * 2);
-    tail = -6 * Math.sin(k * Math.PI);
+    rot = -3.2 * Math.sin(k * Math.PI * 2);
+    tail = -5.5 * Math.sin(k * Math.PI);
   } else if (t < 2.8) {
-    // Crouch for Hop 2
     const k = smooth((t - 2.55) / 0.25);
-    x = 12;
-    footX = 12;
-    y = 6.2 * k;
-    rot = 9.5 * k;
-    tail = 11 * k;
+    x = 11;
+    footX = 11;
+    y = 5.2 * k;
+    rot = 8.5 * k;
+    tail = 9.5 * k;
   } else if (t < 3.42) {
-    // Hop 2 playful flutter-hop back with crisp two-beat wing flap!
     airborne = true;
     const k = (t - 2.8) / 0.62;
     const arc = Math.sin(k * Math.PI);
-    x = lerp(12, 0, k);
+    x = lerp(11, 0, k);
     footX = x;
-    y = lerp(6.2, 0, Math.min(1, k * 2.1)) - arc * 22;
-    footY = -arc * 16;
-    rot = -6.5 * arc + 3 * k;
-    wing = -22 - Math.sin(k * Math.PI * 4) * 26;
-    tail = -16 * arc;
+    y = lerp(5.2, 0, Math.min(1, k * 2.1)) - arc * 20;
+    footY = -arc * 15;
+    rot = -6 * arc + 2.5 * k;
+    wing = -20 - Math.sin(k * Math.PI * 4) * 24;
+    tail = -15 * arc;
   } else if (t < 3.68) {
-    // Soft landing cushion
     const k = Math.sin(((t - 3.42) / 0.26) * Math.PI);
-    y = 4.6 * k;
-    rot = 6.5 * k;
-    wing = -8 * k;
-    tail = 10 * k;
+    y = 4.0 * k;
+    rot = 6 * k;
+    wing = -7 * k;
+    tail = 9 * k;
   } else {
-    // Calm settle flutter & idle breathing
     const k = (t - 3.68) / 1.32;
-    y = Math.sin(k * Math.PI * 2) * 1.2;
-    wing = -9 * Math.sin(k * Math.PI * 2) * (1 - k);
-    tail = -5 * Math.sin(k * Math.PI);
+    y = Math.sin(k * Math.PI * 2) * 1.1;
+    wing = -8 * Math.sin(k * Math.PI * 2) * (1 - k);
+    tail = -4.5 * Math.sin(k * Math.PI);
   }
 
   return { x, y, rot, footX, footY, wing, tail, airborne, eyesClosed: false };
 }
 
+/**
+ * Hand-drawn outfit directly inspired by the Chapter 1 windowsill arrival birds.
+ */
 function BirdOutfit({ tone, accent }: { tone: CoachingTone; accent: string }) {
   if (tone === 'warm') {
+    // Cozy two-layer terracotta knitted scarf with two fringed tassel ends over the chest.
     return (
-      <g>
+      <g stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
+        {/* Back wrap fold */}
         <path
-          d="M57 40.2 C63 43.8 71.5 43.8 77.6 40.8"
-          stroke={accent}
-          strokeWidth="4.4"
-          strokeLinecap="round"
+          d="M54 36.2 C60 40.2 70.5 40.8 78.5 37.8 C79.5 40.2 78.8 42.4 77 43.2 C68.5 45.2 58.2 44.2 52.8 40.5 C51.6 38.8 52.2 37.2 54 36.2 Z"
+          fill={accent}
+          strokeWidth="1.35"
+        />
+        {/* Inner scarf fold crease */}
+        <path
+          d="M55.2 39.2 C62 42.5 70.5 42.8 76.8 40.4"
+          stroke="currentColor"
+          strokeWidth="0.95"
+          opacity="0.55"
           fill="none"
         />
+        {/* Hanging fringed tails (sway gently!) */}
         <g className="unios-scarf-tails">
+          {/* Shorter left tail */}
           <path
-            d="M61 42.5 C59 47.5 57 51.5 55 55"
-            stroke={accent}
-            strokeWidth="3.6"
-            strokeLinecap="round"
-            fill="none"
+            d="M68.2 42.2 L66.6 54.6 L72.4 55.2 L73.4 42.8 Z"
+            fill={accent}
+            strokeWidth="1.3"
           />
+          {/* Longer right tail */}
           <path
-            d="M65 43.5 C63.5 48.5 61.8 52.8 60.2 57"
+            d="M72.6 42 L74.2 56.8 L80.2 55.8 L77.6 41.6 Z"
+            fill={accent}
+            strokeWidth="1.3"
+          />
+          {/* Tiny tassel fringe */}
+          <path
+            d="M67.2 55 L66.8 57.5 M69.6 55.3 L69.2 57.8 M71.8 55.4 L71.4 57.9 M74.8 57 L75 59.5 M77.2 56.5 L77.6 59 M79.5 56 L80.1 58.4"
             stroke={accent}
-            strokeWidth="3.2"
-            strokeLinecap="round"
+            strokeWidth="1.15"
             fill="none"
           />
         </g>
@@ -278,28 +283,34 @@ function BirdOutfit({ tone, accent }: { tone: CoachingTone; accent: string }) {
   }
 
   if (tone === 'direct') {
+    // Soft hooded sage cloak draped over shoulders with a tiny clasp button (right Ch.1 bird).
     return (
       <g>
         <path
-          d="M46.5 44 C53.5 41.2 64.5 41 75.8 41 C73.5 49.5 66 54.2 56.8 53.6 C49.5 53.2 44 50.4 39 48.5 Z"
+          d="M46 46 C49.5 38.2 58 35.5 71 37.8 C74.5 41.2 76.2 47.8 75.5 54.5 C68.5 56.2 58.5 56.5 48.2 52.8 C45 51.2 44.5 48.5 46 46 Z"
           fill={accent}
-          fillOpacity="0.22"
-          stroke={accent}
-          strokeWidth="2.1"
+          fillOpacity="0.62"
+          stroke="currentColor"
+          strokeWidth="1.5"
           strokeLinejoin="round"
         />
-        <circle cx="74" cy="41.5" r="1.8" fill={accent} />
+        <path
+          d="M52.5 39.2 C60 40.8 66.5 40.6 72.4 39.2"
+          stroke="currentColor"
+          strokeWidth="1.1"
+          fill="none"
+          opacity="0.65"
+        />
+        <circle cx="71.2" cy="41.8" r="1.7" fill="var(--unios-surface, #ffffff)" stroke="currentColor" strokeWidth="1" />
       </g>
     );
   }
 
+  // balanced: neat graphite scholar bow tie nestled cleanly at the neck.
   return (
-    <g>
-      <path
-        d="M69 43 L74 40.5 L74 45.8 Z M79 43 L74.4 40.5 L74.4 45.8 Z"
-        fill={accent}
-      />
-      <circle cx="74.2" cy="43.2" r="1.3" fill="var(--unios-bg, #faf9f6)" />
+    <g stroke="currentColor" strokeWidth="1.15" strokeLinejoin="round">
+      <path d="M67.5 40.8 L72.6 38.2 L72.6 43.8 Z M77.8 40.8 L72.8 38.2 L72.8 43.8 Z" fill={accent} />
+      <circle cx="72.7" cy="41" r="1.4" fill="var(--unios-surface, #ffffff)" />
     </g>
   );
 }
@@ -347,25 +358,24 @@ function ArticulatedBird({
 
       bodyRef.current?.setAttribute(
         'transform',
-        `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)} 60 48)`
+        `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)} 62 48)`
       );
-      wingRef.current?.setAttribute('transform', `rotate(${wing.toFixed(2)} 62 44)`);
-      tailRef.current?.setAttribute('transform', `rotate(${tail.toFixed(2)} 47 47)`);
+      wingRef.current?.setAttribute('transform', `rotate(${wing.toFixed(2)} 57 44)`);
+      tailRef.current?.setAttribute('transform', `rotate(${tail.toFixed(2)} 42 54)`);
 
-      // Blink cleanly every ~4.4s (or stay drowsily closed in sleepy mode)
       const blink = (tSec + 1.1) % 4.4;
       const eyeScale = eyesClosed ? 0.16 : blink > 4.18 && blink < 4.32 ? 0.14 : 1;
       eyeRef.current?.setAttribute(
         'transform',
-        `translate(71.2 34.8) scale(1 ${eyeScale}) translate(-71.2 -34.8)`
+        `translate(70.5 31.2) scale(1 ${eyeScale}) translate(-70.5 -31.2)`
       );
 
-      // Mathematically LOCK each leg's top joint to the exact rotated/translated hip on the body!
-      const hipFront = transformPoint(56, 56.5, x, y, rot);
-      const hipBack = transformPoint(63, 56.5, x, y, rot);
+      // Mathematically LOCK each leg to its exact hip socket on the belly!
+      const hipFront = transformPoint(56.5, 59.5, x, y, rot);
+      const hipBack = transformPoint(64.5, 59.2, x, y, rot);
 
-      const fFootX = 56 + footX;
-      const fFootY = 74 + footY;
+      const fFootX = 58.2 + footX;
+      const fFootY = 74.5 + footY;
       const kf = solveAvianLeg(hipFront.x, hipFront.y, fFootX, fFootY);
       legFrontRef.current?.setAttribute(
         'points',
@@ -373,19 +383,24 @@ function ArticulatedBird({
           1
         )} ${fFootX.toFixed(1)},${fFootY.toFixed(1)}`
       );
+      // Delicate 3-toed sparrow foot
       toeFrontRef.current?.setAttribute(
         'd',
         airborne
-          ? `M${(fFootX - 2.2).toFixed(1)} ${(fFootY + 1.5).toFixed(1)} L${(fFootX + 2.6).toFixed(
+          ? `M${(fFootX - 2.2).toFixed(1)} ${(fFootY + 1.4).toFixed(1)} L${(fFootX + 2.8).toFixed(
               1
-            )} ${(fFootY - 0.5).toFixed(1)}`
-          : `M${(fFootX - 3.6).toFixed(1)} ${fFootY.toFixed(1)} L${(fFootX + 4.4).toFixed(
+            )} ${(fFootY - 0.6).toFixed(1)}`
+          : `M${(fFootX - 4.2).toFixed(1)} ${(fFootY + 0.4).toFixed(1)} L${fFootX.toFixed(
               1
-            )} ${fFootY.toFixed(1)}`
+            )} ${fFootY.toFixed(1)} L${(fFootX + 4.8).toFixed(1)} ${(fFootY + 0.2).toFixed(
+              1
+            )} M${fFootX.toFixed(1)} ${fFootY.toFixed(1)} L${(fFootX + 3.2).toFixed(1)} ${(
+              fFootY + 2.2
+            ).toFixed(1)}`
       );
 
-      const bFootX = 63 + footX;
-      const bFootY = 74 + footY;
+      const bFootX = 66.2 + footX;
+      const bFootY = 72.5 + footY;
       const kb = solveAvianLeg(hipBack.x, hipBack.y, bFootX, bFootY);
       legBackRef.current?.setAttribute(
         'points',
@@ -396,26 +411,28 @@ function ArticulatedBird({
       toeBackRef.current?.setAttribute(
         'd',
         airborne
-          ? `M${(bFootX - 2.0).toFixed(1)} ${(bFootY + 1.5).toFixed(1)} L${(bFootX + 2.6).toFixed(
+          ? `M${(bFootX - 2.0).toFixed(1)} ${(bFootY + 1.4).toFixed(1)} L${(bFootX + 2.6).toFixed(
               1
-            )} ${(bFootY - 0.5).toFixed(1)}`
-          : `M${(bFootX - 3.4).toFixed(1)} ${bFootY.toFixed(1)} L${(bFootX + 4.2).toFixed(
+            )} ${(bFootY - 0.6).toFixed(1)}`
+          : `M${(bFootX - 3.8).toFixed(1)} ${(bFootY + 0.3).toFixed(1)} L${bFootX.toFixed(
               1
-            )} ${bFootY.toFixed(1)}`
+            )} ${bFootY.toFixed(1)} L${(bFootX + 4.6).toFixed(1)} ${(bFootY + 0.2).toFixed(
+              1
+            )} M${bFootX.toFixed(1)} ${bFootY.toFixed(1)} L${(bFootX + 3.0).toFixed(1)} ${(
+              bFootY + 2.0
+            ).toFixed(1)}`
       );
 
-      // Shadow tracks bird X and shrinks smoothly with height
       const height = Math.max(0, -footY);
-      shadowRef.current?.setAttribute('cx', (60 + x).toFixed(1));
-      shadowRef.current?.setAttribute('rx', Math.max(6, 14 - height * 0.38).toFixed(1));
-      shadowRef.current?.setAttribute('opacity', Math.max(0.05, 0.16 - height * 0.005).toFixed(3));
+      shadowRef.current?.setAttribute('cx', (58 + x).toFixed(1));
+      shadowRef.current?.setAttribute('rx', Math.max(6, 15 - height * 0.4).toFixed(1));
+      shadowRef.current?.setAttribute('opacity', Math.max(0.04, 0.14 - height * 0.005).toFixed(3));
 
-      // Gentle wind sway on warm scarf tails
       if (scarfRef.current) {
-        const scarfEl = scarfRef.current.querySelector('.unios-scarf-tails');
-        if (scarfEl) {
-          const sway = Math.sin(tSec * 4.2) * 5.5 + rot * 0.7;
-          scarfEl.setAttribute('transform', `rotate(${sway.toFixed(1)} 62 43)`);
+        const tails = scarfRef.current.querySelector('.unios-scarf-tails');
+        if (tails) {
+          const sway = Math.sin(tSec * 3.8) * 5.2 + rot * 0.65;
+          tails.setAttribute('transform', `rotate(${sway.toFixed(1)} 72 42)`);
         }
       }
 
@@ -432,86 +449,117 @@ function ArticulatedBird({
     <svg
       width={size}
       height={Math.round(size * 0.78)}
-      viewBox="0 0 120 90"
+      viewBox="0 0 112 88"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       style={flip ? { transform: 'scaleX(-1)', overflow: 'visible' } : { overflow: 'visible' }}
       aria-hidden="true"
     >
-      {/* Subtle ground line */}
+      {/* Subtle sketchy windowsill line */}
       <line
-        x1="16"
-        y1="74"
-        x2="104"
-        y2="74"
+        x1="12"
+        y1="74.5"
+        x2="100"
+        y2="74.5"
         stroke="currentColor"
-        strokeWidth="1.2"
-        opacity="0.18"
+        strokeWidth="1.15"
+        opacity="0.2"
         strokeLinecap="round"
       />
-      {/* Dynamic ground shadow */}
-      <ellipse ref={shadowRef} cx="60" cy="74" rx="14" ry="2.1" fill="currentColor" opacity="0.16" />
+      {/* Soft ground shadow */}
+      <ellipse ref={shadowRef} cx="58" cy="74.5" rx="15" ry="2" fill="currentColor" opacity="0.14" />
 
-      {/* Back leg (locked to hip socket) */}
-      <g stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" fill="none">
-        <polyline ref={legBackRef} points="63,56.5 60,65 63,74" />
-        <path ref={toeBackRef} d="M59.6 74 L67.2 74" />
+      {/* Back leg (slender sparrow tarsus + 3 toes) */}
+      <g stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <polyline ref={legBackRef} points="64.5,59.2 62.8,66 66.2,72.5" />
+        <path ref={toeBackRef} d="M62.4 72.8 L66.2 72.5 L70.8 72.7 M66.2 72.5 L69.2 74.5" />
       </g>
 
-      {/* Front leg (locked to hip socket) */}
-      <g stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" fill="none">
-        <polyline ref={legFrontRef} points="56,56.5 53,65 56,74" />
-        <path ref={toeFrontRef} d="M52.4 74 L60.4 74" />
+      {/* Front leg */}
+      <g stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <polyline ref={legFrontRef} points="56.5,59.5 54.6,67 58.2,74.5" />
+        <path ref={toeFrontRef} d="M54 74.9 L58.2 74.5 L63 74.7 M58.2 74.5 L61.4 76.7" />
       </g>
 
-      {/* Upper body assembly */}
+      {/* Upper body assembly — exact open-line minimalist silhouette from Chapter 1! */}
       <g ref={bodyRef}>
+        {/* Long tapered tail extending down-left */}
         <path
           ref={tailRef}
-          d="M47 46 C40 48 34 47.5 28 43.5 C33.5 50.5 40.5 53.5 48.5 52.5"
+          d="M41.5 54.2 L23.5 64.2 C22.5 64.8 23.2 66.4 25 66 L44.5 59.2"
+          fill="var(--unios-surface, #ffffff)"
           stroke="currentColor"
-          strokeWidth="2.3"
+          strokeWidth="1.8"
           strokeLinecap="round"
           strokeLinejoin="round"
-          fill="none"
         />
+
+        {/* Soft body fill (keeps background seamless behind open linework) */}
         <path
-          d="M45 46 C47.5 34.5 55.5 26 66 26.8 C74 27.4 79 33.4 78.4 41.6 C78 52 69.5 59.5 58.8 59.5 C50.8 59.5 45.2 55 43.2 49.5"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          d="M36 53.5 C40 44.5 47 38.5 55.5 36.2 C56 28 62 21.8 69.8 22.6 C76.5 23.2 79.8 28.5 79.2 35.5 C79.5 46.5 73.5 59.5 58.5 60.2 C48.5 60.6 41 58.5 36 53.5 Z"
           fill="var(--unios-surface, #ffffff)"
         />
+
+        {/* Open-line dome head contour */}
         <path
-          d="M78 34.5 L87 37.5 L78.4 40.8"
+          d="M55.8 36.2 C57.2 27.6 62.8 22.2 70.2 22.8 C75.2 23.2 78.2 26.8 78.8 30.8"
           stroke="currentColor"
-          strokeWidth="2.2"
+          strokeWidth="1.85"
           strokeLinecap="round"
-          strokeLinejoin="round"
           fill="none"
         />
-        <circle ref={eyeRef} cx="71.2" cy="34.8" r="2.5" fill="currentColor" />
-        <g ref={scarfRef}>
-          <BirdOutfit tone={tone} accent={accent} />
-        </g>
+
+        {/* Open-line belly arc (classic breathing gap near tail & chest) */}
+        <path
+          d="M41.8 55.8 C48.5 60.4 61 61.5 70.2 55.5 C74 53 76.2 49.5 77.5 44.8"
+          stroke="currentColor"
+          strokeWidth="1.85"
+          strokeLinecap="round"
+          fill="none"
+        />
+
+        {/* Tiny sharp triangular beak */}
+        <path
+          d="M78.5 30 L85.5 31.2 L78.8 34.4"
+          fill="var(--unios-surface, #ffffff)"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* Small round ink dot eye */}
+        <circle ref={eyeRef} cx="70.5" cy="31.2" r="2.2" fill="currentColor" />
+
+        {/* Graceful open curved wing */}
         <g ref={wingRef}>
           <path
-            d="M49.5 45.8 C55 39.2 63.5 40.5 66.8 47.2 C61.5 50.4 54 50 49.5 45.8 Z"
-            fill="var(--unios-surface, #ffffff)"
+            d="M36 53.2 C40.5 46.5 46.5 41.2 53.8 38.8"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.85"
             strokeLinecap="round"
-            strokeLinejoin="round"
+            fill="none"
           />
           <path
-            d="M53.5 46.2 C57.2 44.2 61.2 44.6 64 46.4"
+            d="M40.5 52.8 C47 52.2 55.5 49.5 60.5 43.2"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <path
+            d="M44.5 51.2 C46.8 49.8 49.2 48.8 51.2 48.2"
             stroke="currentColor"
             strokeWidth="1.2"
             strokeLinecap="round"
             opacity="0.55"
             fill="none"
           />
+        </g>
+
+        {/* Tone-reactive clothing */}
+        <g ref={scarfRef}>
+          <BirdOutfit tone={tone} accent={accent} />
         </g>
       </g>
     </svg>
@@ -528,7 +576,13 @@ export function UniosBird({
     return (
       <div className={`inline-flex items-end justify-center gap-2 ${className}`}>
         <ArticulatedBird size={size} mode="idle" tone="warm" timeOffset={0} />
-        <ArticulatedBird size={Math.round(size * 0.94)} mode="hop" tone="direct" flip timeOffset={1.2} />
+        <ArticulatedBird
+          size={Math.round(size * 0.94)}
+          mode="hop"
+          tone="direct"
+          flip
+          timeOffset={1.2}
+        />
       </div>
     );
   }
