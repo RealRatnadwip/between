@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, X, ArrowRight } from 'lucide-react';
 import { KeepsakeIllustration } from '@/components/KeepsakeIllustration';
@@ -43,6 +43,16 @@ export function OurWorldView({
 }: OurWorldViewProps) {
   const [selectedId, setSelectedId] = useState<string | null>(objects[0]?.id || null);
   const [showAdd, setShowAdd] = useState(false);
+  const detailRef = useRef<HTMLElement | null>(null);
+
+  function handleSelect(id: string) {
+    setSelectedId(id);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      window.requestAnimationFrame(() => {
+        detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }
   const [objectKey, setObjectKey] = useState<WorldObjectKey>('plant');
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
@@ -194,7 +204,7 @@ export function OurWorldView({
               <button
                 key={obj.id}
                 type="button"
-                onClick={() => setSelectedId(obj.id)}
+                onClick={() => handleSelect(obj.id)}
                 className={`p-5 rounded-2xl border text-center flex flex-col items-center gap-3 transition-all cursor-pointer ${
                   active
                     ? 'border-terracotta/55 bg-paper-warm shadow-sm -translate-y-0.5'
@@ -213,7 +223,7 @@ export function OurWorldView({
           })}
         </div>
 
-        <aside className="lg:col-span-5 tracing-sheet p-5 sm:p-6">
+        <aside ref={detailRef} className="lg:col-span-5 tracing-sheet p-5 sm:p-6 scroll-mt-20">
           {selected ? (
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
