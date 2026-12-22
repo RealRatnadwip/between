@@ -7,15 +7,18 @@ export const UNIOS_DAILY_LIMIT = 100;
 export const UNIOS_MAX_MEMORIES = 40;
 
 export type CoachingTone = 'warm' | 'balanced' | 'direct';
+export type MemoryMode = 'off' | 'standard' | 'infinity';
 
 export interface CoachPreferences {
   defaultSaveMemory: boolean;
+  memoryMode: MemoryMode;
   coachingTone: CoachingTone;
   readMoments: boolean;
   readSameMoment: boolean;
   walkthroughSeen: boolean;
   dailyTurnsUsed: number;
   dailyTurnsLimit: number;
+  compactedSummary?: string | null;
 }
 
 export interface CoachMemoryItem {
@@ -32,12 +35,14 @@ export interface CoachChatMessage {
 
 export const DEFAULT_COACH_PREFERENCES: CoachPreferences = {
   defaultSaveMemory: true,
+  memoryMode: 'standard',
   coachingTone: 'balanced',
   readMoments: false,
   readSameMoment: false,
   walkthroughSeen: false,
   dailyTurnsUsed: 0,
   dailyTurnsLimit: UNIOS_DAILY_LIMIT,
+  compactedSummary: null,
 };
 
 export function isUniosConfigured(): boolean {
@@ -78,13 +83,18 @@ export function normalizeTone(value: unknown): CoachingTone {
   return 'balanced';
 }
 
+export function normalizeMemoryMode(value: unknown): MemoryMode {
+  if (value === 'off' || value === 'standard' || value === 'infinity') return value;
+  return 'standard';
+}
+
 export async function getCoachPreferences(
   sql: NeonQueryFunction<false, false>,
   userId: string
 ): Promise<CoachPreferences> {
   const rows = await sql`
-    SELECT default_save_memory, coaching_tone, read_moments, read_same_moment,
-           walkthrough_seen, daily_turns_count, daily_turns_date
+    SELECT default_save_memory, memory_mode, compacted_summary, coaching_tone,
+           read_moments, read_same_moment, walkthrough_seen, daily_turns_count, daily_turns_date
     FROM coach_preferences
     WHERE user_id = ${userId}
     LIMIT 1
@@ -98,6 +108,8 @@ export async function getCoachPreferences(
 
   return {
     defaultSaveMemory: Boolean(row.default_save_memory),
+    memoryMode: normalizeMemoryMode(row.memory_mode),
+    compactedSummary: row.compacted_summary ? String(row.compacted_summary) : null,
     coachingTone: normalizeTone(row.coaching_tone),
     readMoments: Boolean(row.read_moments),
     readSameMoment: Boolean(row.read_same_moment),
@@ -112,6 +124,7 @@ export async function upsertCoachPreferences(
   userId: string,
   updates: Partial<{
     defaultSaveMemory: boolean;
+    memoryMode: MemoryMode;
     coachingTone: CoachingTone;
     readMoments: boolean;
     readSameMoment: boolean;
@@ -119,11 +132,21 @@ export async function upsertCoachPreferences(
   }>
 ): Promise<CoachPreferences> {
   const current = await getCoachPreferences(sql, userId);
+  const nextMemoryMode = updates.memoryMode
+    ? normalizeMemoryMode(updates.memoryMode)
+    : typeof updates.defaultSaveMemory === 'boolean'
+    ? updates.defaultSaveMemory
+      ? current.memoryMode === 'off'
+        ? 'standard'
+        : current.memoryMode
+      : 'off'
+    : current.memoryMode;
   const next = {
     defaultSaveMemory:
       typeof updates.defaultSaveMemory === 'boolean'
         ? updates.defaultSaveMemory
-        : current.defaultSaveMemory,
+        : nextMemoryMode !== 'off',
+    memoryMode: nextMemoryMode,
     coachingTone: updates.coachingTone ? normalizeTone(updates.coachingTone) : current.coachingTone,
     readMoments:
       typeof updates.readMoments === 'boolean' ? updates.readMoments : current.readMoments,
@@ -139,15 +162,16 @@ export async function upsertCoachPreferences(
 
   await sql`
     INSERT INTO coach_preferences (
-      user_id, default_save_memory, coaching_tone, read_moments, read_same_moment,
+      user_id, default_save_memory, memory_mode, coaching_tone, read_moments, read_same_moment,
       walkthrough_seen, updated_at
     )
     VALUES (
-      ${userId}, ${next.defaultSaveMemory}, ${next.coachingTone}, ${next.readMoments},
-      ${next.readSameMoment}, ${next.walkthroughSeen}, NOW()
+      ${userId}, ${next.defaultSaveMemory}, ${next.memoryMode}, ${next.coachingTone},
+      ${next.readMoments}, ${next.readSameMoment}, ${next.walkthroughSeen}, NOW()
     )
     ON CONFLICT (user_id) DO UPDATE SET
       default_save_memory = EXCLUDED.default_save_memory,
+      memory_mode = EXCLUDED.memory_mode,
       coaching_tone = EXCLUDED.coaching_tone,
       read_moments = EXCLUDED.read_moments,
       read_same_moment = EXCLUDED.read_same_moment,
@@ -194,15 +218,23 @@ export async function consumeDailyTurn(
 
 export async function listCoachMemories(
   sql: NeonQueryFunction<false, false>,
-  userId: string
+  userId: string,
+  infinity = false
 ): Promise<CoachMemoryItem[]> {
-  const rows = await sql`
-    SELECT id, content, source_tag, created_at
-    FROM coach_memories
-    WHERE user_id = ${userId}
-    ORDER BY created_at DESC
-    LIMIT ${UNIOS_MAX_MEMORIES}
-  `;
+  const rows = infinity
+    ? await sql`
+        SELECT id, content, source_tag, created_at
+        FROM coach_memories
+        WHERE user_id = ${userId}
+        ORDER BY created_at DESC
+      `
+    : await sql`
+        SELECT id, content, source_tag, created_at
+        FROM coach_memories
+        WHERE user_id = ${userId}
+        ORDER BY created_at DESC
+        LIMIT ${UNIOS_MAX_MEMORIES}
+      `;
   return rows.map((r) => ({
     id: String(r.id),
     content: String(r.content),
@@ -215,28 +247,31 @@ export async function addCoachMemory(
   sql: NeonQueryFunction<false, false>,
   userId: string,
   content: string,
-  sourceTag = 'manual'
+  sourceTag = 'manual',
+  memoryMode: MemoryMode = 'standard'
 ): Promise<CoachMemoryItem | null> {
   const cleaned = content.replace(/\s+/g, ' ').trim().slice(0, 240);
   if (!cleaned) return null;
 
-  // Keep table lean per user: drop oldest if over UNIOS_MAX_MEMORIES.
   const inserted = await sql`
     INSERT INTO coach_memories (user_id, content, source_tag)
     VALUES (${userId}, ${cleaned}, ${sourceTag.slice(0, 24)})
     RETURNING id, content, source_tag, created_at
   `;
 
-  await sql`
-    DELETE FROM coach_memories
-    WHERE user_id = ${userId}
-      AND id NOT IN (
-        SELECT id FROM coach_memories
-        WHERE user_id = ${userId}
-        ORDER BY created_at DESC
-        LIMIT ${UNIOS_MAX_MEMORIES}
-      )
-  `;
+  // In standard mode keep latest 40; in "infinity" mode keep ALL notes forever.
+  if (memoryMode !== 'infinity') {
+    await sql`
+      DELETE FROM coach_memories
+      WHERE user_id = ${userId}
+        AND id NOT IN (
+          SELECT id FROM coach_memories
+          WHERE user_id = ${userId}
+          ORDER BY created_at DESC
+          LIMIT ${UNIOS_MAX_MEMORIES}
+        )
+    `;
+  }
 
   const r = inserted[0];
   return {
@@ -245,6 +280,44 @@ export async function addCoachMemory(
     sourceTag: String(r.source_tag || sourceTag),
     createdAt: new Date(String(r.created_at)).toISOString(),
   };
+}
+
+/**
+ * Compacts older notes in "till infinity" mode into a concise running summary
+ * stored on `coach_preferences.compacted_summary` so nothing is ever lost and
+ * Gemini prompts stay fast and inexpensive.
+ */
+export async function maybeCompactInfinityMemories(
+  sql: NeonQueryFunction<false, false>,
+  userId: string,
+  allMemories: CoachMemoryItem[],
+  existingSummary: string | null
+): Promise<string | null> {
+  if (!isUniosConfigured() || allMemories.length <= 24) return existingSummary;
+  const older = allMemories.slice(20);
+  try {
+    const ai = getClient();
+    const interaction = await ai.interactions.create({
+      model: UNIOS_MEMORY_MODEL,
+      store: false,
+      system_instruction:
+        'Merge the prior summary and older personal relationship notes into ONE compact, durable paragraph (max 140 words). Keep all important facts, preferences, dates, and patterns. No filler.',
+      input: `Prior summary:\n${existingSummary || '(none)'}\n\nOlder notes:\n${older
+        .map((m) => `- ${m.content}`)
+        .join('\n')}`,
+    });
+    const nextSummary = (interaction.output_text || '').trim().slice(0, 1200);
+    if (!nextSummary) return existingSummary;
+    await sql`
+      UPDATE coach_preferences
+      SET compacted_summary = ${nextSummary}, updated_at = NOW()
+      WHERE user_id = ${userId}
+    `;
+    return nextSummary;
+  } catch (err) {
+    console.warn('[unios-compact]', err instanceof Error ? err.message : err);
+    return existingSummary;
+  }
 }
 
 export async function deleteCoachMemory(
@@ -351,11 +424,16 @@ export function buildUniosSystemInstruction(options: {
   userName: string;
   tone: CoachingTone;
   memories: CoachMemoryItem[];
+  compactedSummary?: string | null;
   roomContext: string;
 }): string {
+  const summaryBlock = options.compactedSummary
+    ? `\nCompacted long-term memory summary (private to this user):\n${options.compactedSummary}\n`
+    : '';
   const memoryBlock =
     options.memories.length > 0
-      ? `\nPersonal memory notes this user chose to save (private to them only):\n${options.memories
+      ? `\nRecent personal memory notes this user chose to save (private to them only):\n${options.memories
+          .slice(0, 24)
           .map((m) => `- ${m.content}`)
           .join('\n')}\n`
       : '';
@@ -373,6 +451,7 @@ export function buildUniosSystemInstruction(options: {
     '- Draw lightly on Gottman repair attempts, NVC ("I" statements), and healthy boundaries without sounding clinical or robotic.',
     '- Keep replies focused, readable, and reasonably concise (usually 120–260 words).',
     '- Never pretend to be a licensed therapist, doctor, or lawyer. Never encourage manipulation, guilt-tripping, surveillance, or silent treatments.',
+    summaryBlock,
     memoryBlock,
     contextBlock,
   ]
@@ -436,13 +515,15 @@ export async function extractAndSaveMemory(
   sql: NeonQueryFunction<false, false>,
   userId: string,
   userMessage: string,
-  existingMemories: CoachMemoryItem[]
+  existingMemories: CoachMemoryItem[],
+  memoryMode: MemoryMode = 'standard'
 ): Promise<CoachMemoryItem | null> {
-  if (!isUniosConfigured() || userMessage.trim().length < 24) return null;
+  if (memoryMode === 'off' || !isUniosConfigured() || userMessage.trim().length < 24) return null;
 
   try {
     const ai = getClient();
-    const existingList = existingMemories.map((m) => `- ${m.content}`).join('\n') || '(none)';
+    const existingList =
+      existingMemories.slice(0, 20).map((m) => `- ${m.content}`).join('\n') || '(none)';
     const interaction = await ai.interactions.create({
       model: UNIOS_MEMORY_MODEL,
       store: false,
@@ -465,7 +546,7 @@ export async function extractAndSaveMemory(
     const lower = normalized.toLowerCase();
     if (existingMemories.some((m) => m.content.toLowerCase() === lower)) return null;
 
-    return await addCoachMemory(sql, userId, normalized, 'auto');
+    return await addCoachMemory(sql, userId, normalized, 'auto', memoryMode);
   } catch (err) {
     console.warn('[unios-memory-extract]', err instanceof Error ? err.message : err);
     return null;

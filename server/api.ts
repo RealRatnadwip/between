@@ -38,6 +38,8 @@ import {
   isUniosConfigured,
   listCoachMemories,
   loadOptionalRoomContext,
+  maybeCompactInfinityMemories,
+  normalizeMemoryMode,
   normalizeTone,
   SAFETY_RESPONSE,
   streamUniosReply,
@@ -1266,6 +1268,7 @@ export default async function handler(request: Request): Promise<Response> {
       const preferences = await upsertCoachPreferences(sql, user.id, {
         defaultSaveMemory:
           typeof body.defaultSaveMemory === 'boolean' ? body.defaultSaveMemory : undefined,
+        memoryMode: body.memoryMode ? normalizeMemoryMode(body.memoryMode) : undefined,
         coachingTone: body.coachingTone ? normalizeTone(body.coachingTone) : undefined,
         readMoments: typeof body.readMoments === 'boolean' ? body.readMoments : undefined,
         readSameMoment:
@@ -1277,7 +1280,8 @@ export default async function handler(request: Request): Promise<Response> {
     }
 
     if (path === '/coach/memories' && method === 'GET') {
-      const memories = await listCoachMemories(sql, user.id);
+      const prefs = await getCoachPreferences(sql, user.id);
+      const memories = await listCoachMemories(sql, user.id, prefs.memoryMode === 'infinity');
       return json({ memories });
     }
 
@@ -1286,7 +1290,14 @@ export default async function handler(request: Request): Promise<Response> {
       if (!body) return badRequest('Invalid memory payload.');
       const content = cleanText(body.content, 240);
       if (!content) return badRequest('Write a short memory note first.');
-      const memory = await addCoachMemory(sql, user.id, content, 'manual');
+      const prefs = await getCoachPreferences(sql, user.id);
+      const memory = await addCoachMemory(
+        sql,
+        user.id,
+        content,
+        'manual',
+        prefs.memoryMode === 'off' ? 'standard' : prefs.memoryMode
+      );
       return json({ memory }, { status: 201 });
     }
 
@@ -1356,8 +1367,13 @@ export default async function handler(request: Request): Promise<Response> {
       }
 
       const prefs = await getCoachPreferences(sql, user.id);
-      const saveMemory =
-        typeof body.saveMemory === 'boolean' ? body.saveMemory : prefs.defaultSaveMemory;
+      const effectiveMode =
+        body.saveMemory === false
+          ? 'off'
+          : prefs.memoryMode === 'infinity'
+          ? 'infinity'
+          : 'standard';
+      const saveMemory = effectiveMode !== 'off';
       const tone = body.tone ? normalizeTone(body.tone) : prefs.coachingTone;
       const readMoments =
         typeof body.readMoments === 'boolean' ? body.readMoments : prefs.readMoments;
@@ -1377,7 +1393,7 @@ export default async function handler(request: Request): Promise<Response> {
         .map((m) => ({ role: m.role, content: m.content.slice(0, 1200) }));
 
       const [memories, roomContext] = await Promise.all([
-        listCoachMemories(sql, user.id),
+        listCoachMemories(sql, user.id, effectiveMode === 'infinity'),
         loadOptionalRoomContext(sql, user.id, { readMoments, readSameMoment }),
       ]);
 
@@ -1385,6 +1401,7 @@ export default async function handler(request: Request): Promise<Response> {
         userName: user.displayName,
         tone,
         memories,
+        compactedSummary: prefs.compactedSummary ?? null,
         roomContext,
       });
       const input = formatConversationInput(history, messageText);
@@ -1405,8 +1422,16 @@ export default async function handler(request: Request): Promise<Response> {
               send({ type: 'delta', text: chunk });
             }
             const savedMemory = saveMemory
-              ? await extractAndSaveMemory(sql, user.id, messageText, memories)
+              ? await extractAndSaveMemory(sql, user.id, messageText, memories, effectiveMode)
               : null;
+            if (savedMemory && effectiveMode === 'infinity' && memories.length + 1 >= 25) {
+              await maybeCompactInfinityMemories(
+                sql,
+                user.id,
+                [savedMemory, ...memories],
+                prefs.compactedSummary ?? null
+              );
+            }
             send({ type: 'done', savedMemory });
           } catch (err) {
             console.error('[unios-chat-stream]', err);
