@@ -12,7 +12,7 @@ import {
   verifyPassword,
   verifySpaceMembership,
   type AuthUser,
-} from './lib/auth';
+} from './lib/auth.js';
 import {
   buildAuthorizeUrl,
   buildClearSpotifyStateCookie,
@@ -24,8 +24,8 @@ import {
   isSpotifyConfigured,
   saveInitialSpotifyConnection,
   verifySpotifyState,
-} from './lib/spotify';
-import { getSql, hasDatabaseConfigured } from './lib/db';
+} from './lib/spotify.js';
+import { getSql, hasDatabaseConfigured } from './lib/db.js';
 import crypto from 'node:crypto';
 import {
   badRequest,
@@ -37,7 +37,7 @@ import {
   readJsonBody,
   unauthorized,
   validateOptionalUrl,
-} from './lib/http';
+} from './lib/http.js';
 
 const ALLOWED_WORLD_KEYS = new Set(['mug', 'postcard', 'record', 'lamp', 'plant', 'book']);
 const ALLOWED_MOMENT_KINDS = new Set(['text', 'photo', 'song', 'note']);

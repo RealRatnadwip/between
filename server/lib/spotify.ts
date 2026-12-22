@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
-import { parseCookie } from './auth';
+import { parseCookie } from './auth.js';
 
 export const SPOTIFY_STATE_COOKIE = 'between_spotify_state';
 const SPOTIFY_SCOPES = 'user-read-currently-playing user-read-recently-played';

@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import apiHandler from '../server/api';
+import apiHandler from '../server/api.js';
 
 // Keep raw request stream so JSON and 2 MB base64 image uploads pass through verbatim.
 export const config = {

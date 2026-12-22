@@ -31,16 +31,23 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dbConfigured, setDbConfigured] = useState<boolean | null>(null);
+  const [healthError, setHealthError] = useState<boolean>(false);
 
   useEffect(() => {
     let active = true;
     api
       .health()
       .then((res) => {
-        if (active) setDbConfigured(res.databaseConfigured);
+        if (active) {
+          setDbConfigured(res.databaseConfigured);
+          setHealthError(false);
+        }
       })
       .catch(() => {
-        if (active) setDbConfigured(false);
+        if (active) {
+          setHealthError(true);
+          setDbConfigured(null);
+        }
       });
 
     if (inviteCode) {
@@ -140,6 +147,22 @@ export function AuthPage({ mode }: AuthPageProps) {
               ? 'once you sign in, you land straight inside your shared room.'
               : 'create your account first, then send your person one private link.'}
           </p>
+
+          {healthError && (
+            <div className="mt-5 p-3.5 rounded-2xl bg-terracotta-wash/60 border border-terracotta/20 text-xs text-ink-soft leading-relaxed flex gap-2.5">
+              <Info className="w-4 h-4 text-terracotta shrink-0 mt-0.5" />
+              <div>
+                <p className="font-medium text-ink">server API could not be reached.</p>
+                <p className="mt-1">
+                  check <code>/api/health</code> logs on Vercel, or wander through{' '}
+                  <Link to="/app/demo" className="underline text-terracotta">
+                    alex &amp; sam&apos;s sample room
+                  </Link>
+                  .
+                </p>
+              </div>
+            </div>
+          )}
 
           {dbConfigured === false && (
             <div className="mt-5 p-3.5 rounded-2xl bg-terracotta-wash/60 border border-terracotta/20 text-xs text-ink-soft leading-relaxed flex gap-2.5">
