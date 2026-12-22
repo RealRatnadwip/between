@@ -49,7 +49,7 @@ export function MomentCard({
                 type="button"
                 disabled={moment.savedAsMemory || saving}
                 onClick={() => onSaveToMemory(moment.id)}
-                className="hover:text-ink transition-colors cursor-pointer disabled:text-sage disabled:cursor-default inline-flex items-center gap-1"
+                className="hover:text-ink transition-colors cursor-pointer disabled:text-sage disabled:cursor-default inline-flex items-center gap-1 py-1 -my-1"
               >
                 {moment.savedAsMemory ? (
                   <>
@@ -129,7 +129,7 @@ export function MomentCard({
             type="button"
             disabled={moment.savedAsMemory || saving}
             onClick={() => onSaveToMemory(moment.id)}
-            className="text-xs text-ink-faint hover:text-ink transition-colors cursor-pointer disabled:text-sage disabled:cursor-default inline-flex items-center gap-1"
+            className="text-xs text-ink-faint hover:text-ink transition-colors cursor-pointer disabled:text-sage disabled:cursor-default inline-flex items-center gap-1 py-2 -my-2"
           >
             {moment.savedAsMemory ? (
               <>
