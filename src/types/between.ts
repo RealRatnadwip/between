@@ -168,3 +168,36 @@ export interface SpotifyStatusPayload {
   selfConnected: boolean;
   partnerConnected: boolean;
 }
+
+export type CoachingTone = 'warm' | 'balanced' | 'direct';
+
+export interface CoachPreferences {
+  defaultSaveMemory: boolean;
+  coachingTone: CoachingTone;
+  readMoments: boolean;
+  readSameMoment: boolean;
+  walkthroughSeen: boolean;
+  dailyTurnsUsed: number;
+  dailyTurnsLimit: number;
+}
+
+export interface CoachMemoryItem {
+  id: string;
+  content: string;
+  sourceTag: string;
+  createdAt: string;
+}
+
+export interface CoachStatusPayload {
+  configured: boolean;
+  preferences: CoachPreferences;
+  memoryCount: number;
+}
+
+export interface CoachChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  savedMemoryNote?: string | null;
+  createdAt: string;
+}

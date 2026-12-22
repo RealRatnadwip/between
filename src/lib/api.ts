@@ -1,4 +1,8 @@
 import type {
+  CoachMemoryItem,
+  CoachPreferences,
+  CoachStatusPayload,
+  CoachingTone,
   MomentKind,
   SpaceInvitePreview,
   SpaceOverviewPayload,
@@ -236,6 +240,46 @@ export const api = {
     return requestJson<{ ok: boolean }>('/account', {
       method: 'DELETE',
       body: JSON.stringify({ password }),
+    });
+  },
+
+  coachStatus() {
+    return requestJson<CoachStatusPayload>('/coach/status');
+  },
+
+  coachUpdatePreferences(payload: {
+    defaultSaveMemory?: boolean;
+    coachingTone?: CoachingTone;
+    readMoments?: boolean;
+    readSameMoment?: boolean;
+    walkthroughSeen?: boolean;
+  }) {
+    return requestJson<{ ok: boolean; preferences: CoachPreferences }>('/coach/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  coachMemories() {
+    return requestJson<{ memories: CoachMemoryItem[] }>('/coach/memories');
+  },
+
+  coachAddMemory(content: string) {
+    return requestJson<{ memory: CoachMemoryItem }>('/coach/memories', {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    });
+  },
+
+  coachDeleteMemory(memoryId: string) {
+    return requestJson<{ ok: boolean }>(`/coach/memories/${memoryId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  coachClearMemories() {
+    return requestJson<{ ok: boolean }>('/coach/memories', {
+      method: 'DELETE',
     });
   },
 };

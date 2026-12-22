@@ -8,7 +8,8 @@ import {
   Compass,
   RotateCcw,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { UniosPanel } from '@/components/UniosPanel';
 import { getMemberLabel } from '@/lib/format';
 import type { SpaceSummary, UserSummary } from '@/types/between';
 
@@ -45,6 +46,7 @@ export function AppShell({
   const selfLabel = selfMember ? getMemberLabel(selfMember) : user.displayName;
   const partnerLabel = partner ? getMemberLabel(partner) : '';
   const mobileNavItems = NAV_ITEMS.filter((i) => i.to !== '/same-moment');
+  const [uniosOpen, setUniosOpen] = useState(false);
 
   return (
     <div className="min-h-dvh bg-paper text-ink flex flex-col">
@@ -129,7 +131,16 @@ export function AppShell({
             ))}
           </nav>
 
-          <div className="flex items-center gap-4 text-[13px] shrink-0">
+          <div className="flex items-center gap-3.5 text-[13px] shrink-0">
+            <button
+              type="button"
+              onClick={() => setUniosOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-line bg-paper-warm text-ink-soft hover:text-ink hover:border-ink/40 rounded-[3px] transition-colors cursor-pointer"
+              aria-label="Open unios relationship coach"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-rust/80" />
+              <span>unios</span>
+            </button>
             {isDemo ? (
               <Link to="/signup" className="text-ink-muted hover:text-rust transition-colors">
                 create room
@@ -174,6 +185,14 @@ export function AppShell({
           ))}
         </div>
       </nav>
+
+      {/* Private per-user AI relationship coach panel */}
+      <UniosPanel
+        open={uniosOpen}
+        onClose={() => setUniosOpen(false)}
+        user={user}
+        isDemo={isDemo}
+      />
     </div>
   );
 }
