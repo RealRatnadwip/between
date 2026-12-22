@@ -4,6 +4,7 @@ import {
   buildUniosSystemInstruction,
   detectSafetyEscalation,
   formatConversationInput,
+  normalizeMemoryMode,
   normalizeTone,
   SAFETY_RESPONSE,
   UNIOS_DAILY_LIMIT,
@@ -71,4 +72,23 @@ test('formatConversationInput keeps latest 10 turns and appends latest prompt', 
   assert.ok(formatted.includes('msg-4'));
   assert.ok(formatted.includes('msg-13'));
   assert.ok(formatted.endsWith('User: final question'));
+});
+
+test('normalizeMemoryMode supports off, standard, and infinity', () => {
+  assert.equal(normalizeMemoryMode('off'), 'off');
+  assert.equal(normalizeMemoryMode('standard'), 'standard');
+  assert.equal(normalizeMemoryMode('infinity'), 'infinity');
+  assert.equal(normalizeMemoryMode('forever'), 'standard');
+});
+
+test('buildUniosSystemInstruction includes compacted summary for infinity mode', () => {
+  const prompt = buildUniosSystemInstruction({
+    userName: 'Alex',
+    tone: 'balanced',
+    memories: [],
+    compactedSummary: 'Couple lives in two cities; Sunday nights are hard.',
+    roomContext: '',
+  });
+  assert.ok(prompt.includes('Compacted long-term memory summary'));
+  assert.ok(prompt.includes('Sunday nights are hard.'));
 });
