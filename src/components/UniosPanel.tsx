@@ -5,6 +5,7 @@ import {
   BookmarkCheck,
   Check,
   ChevronRight,
+  Copy,
   Lock,
   Plus,
   RotateCcw,
@@ -155,6 +156,7 @@ export function UniosPanel({ open, onClose, user, isDemo = false }: UniosPanelPr
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showContextBar, setShowContextBar] = useState(false);
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
@@ -222,6 +224,23 @@ export function UniosPanel({ open, onClose, user, isDemo = false }: UniosPanelPr
       scrollEndRef.current?.scrollIntoView({ behavior: streaming ? 'auto' : 'smooth' });
     }
   }, [messages, streaming, view, open]);
+
+  // Smoothly auto-resize composer textarea as user types.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, [input]);
+
+  function handleCopyMessage(id: string, content: string) {
+    navigator.clipboard?.writeText(content).then(() => {
+      setCopiedMsgId(id);
+      window.setTimeout(() => {
+        setCopiedMsgId((curr) => (curr === id ? null : curr));
+      }, 1600);
+    });
+  }
 
   // Close on Escape.
   useEffect(() => {
@@ -518,6 +537,11 @@ export function UniosPanel({ open, onClose, user, isDemo = false }: UniosPanelPr
                 <Lock className="w-2.5 h-2.5" />
                 only you
               </span>
+              {isDemo && (
+                <span className="text-[10px] font-mono text-ink-faint border border-line px-1.5 py-0.5">
+                  sample
+                </span>
+              )}
             </div>
             <p className="text-[11px] text-ink-faint mt-1 truncate">
               no convos stored on server · {prefs.dailyTurnsUsed}/{prefs.dailyTurnsLimit} today
@@ -887,12 +911,34 @@ export function UniosPanel({ open, onClose, user, isDemo = false }: UniosPanelPr
                             thinking quietly...
                           </span>
                         )}
-                        {msg.savedMemoryNote && (
-                          <p className="inline-flex items-center gap-1.5 text-[10px] font-mono text-sage bg-sage-wash px-2 py-0.5 border border-sage/20">
-                            <BookmarkCheck className="w-3 h-3" />
-                            memory saved
-                          </p>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                          {msg.content && !streaming && (
+                            <button
+                              type="button"
+                              onClick={() => handleCopyMessage(msg.id, msg.content)}
+                              className="inline-flex items-center gap-1 text-[10px] text-ink-faint hover:text-ink cursor-pointer transition-colors"
+                              aria-label="Copy reply"
+                            >
+                              {copiedMsgId === msg.id ? (
+                                <>
+                                  <Check className="w-3 h-3 text-sage" />
+                                  <span className="text-sage">copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" />
+                                  <span>copy</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                          {msg.savedMemoryNote && (
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono text-sage bg-sage-wash px-2 py-0.5 border border-sage/20">
+                              <BookmarkCheck className="w-3 h-3" />
+                              memory saved
+                            </span>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
