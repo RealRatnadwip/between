@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Copy, Lock } from 'lucide-react';
+import { Check, Copy, Lock } from 'lucide-react';
 import { MomentCard } from '@/components/MomentCard';
+import { ListeningStrip } from '@/components/ListeningStrip';
 import {
   daysUntil,
   formatLocalTimeForZone,
   formatShortDate,
-  getDayPeriodForZone,
   getShortCityFromTimezone,
 } from '@/lib/format';
 import type {
   CapsuleItem,
   MemoryItem,
   MomentItem,
+  PartnerListeningState,
   SameMomentSession,
   SpaceSummary,
   UserSummary,
@@ -26,6 +27,8 @@ interface HomeViewProps {
   sameMomentSessions: SameMomentSession[];
   memories: MemoryItem[];
   capsules: CapsuleItem[];
+  partnerListening?: PartnerListeningState | null;
+  selfListening?: PartnerListeningState | null;
   isDemo?: boolean;
   onSaveMomentToMemory: (momentId: string) => void;
 }
@@ -38,6 +41,8 @@ export function HomeView({
   sameMomentSessions,
   memories,
   capsules,
+  partnerListening = null,
+  selfListening = null,
   isDemo = false,
   onSaveMomentToMemory,
 }: HomeViewProps) {
@@ -77,157 +82,106 @@ export function HomeView({
 
   return (
     <div className="space-y-12 animate-settle">
-      {/* Emotional centerpiece: Two people, two clocks, one soft quiet room */}
-      <section className="text-center space-y-6 pt-2">
-        <div className="inline-flex items-center justify-center -space-x-3" aria-hidden="true">
-          <div className="w-14 h-14 rounded-full bg-sage-wash/90 border border-sage/35 flex items-center justify-center font-serif text-[26px] text-ink shadow-xs">
-            {user.displayName.slice(0, 1).toLowerCase()}
-          </div>
-          <div className="w-14 h-14 rounded-full bg-terracotta-wash/90 border border-terracotta/35 flex items-center justify-center font-serif text-[26px] text-ink shadow-xs">
-            {partner ? partner.displayName.slice(0, 1).toLowerCase() : '·'}
-          </div>
-        </div>
-
-        <div className="space-y-2.5">
-          <h1 className="editorial-heading text-[42px] sm:text-[56px] text-ink lowercase">
-            {partner
-              ? `${user.displayName.toLowerCase()} & ${partner.displayName.toLowerCase()}`
-              : 'leaving the door open for your person.'}
-          </h1>
-
-          {partner ? (
-            <p className="text-sm sm:text-[15px] text-ink-soft">
-              <span>
-                {formatLocalTimeForZone(myTz)} {getDayPeriodForZone(myTz)} in{' '}
-                {getShortCityFromTimezone(myTz)}
-              </span>
-              <span className="mx-2.5 text-terracotta">·</span>
-              <span>
-                {formatLocalTimeForZone(partnerTz)} {getDayPeriodForZone(partnerTz)} in{' '}
-                {getShortCityFromTimezone(partnerTz)}
-              </span>
-            </p>
-          ) : (
-            <p className="text-sm sm:text-[15px] text-ink-soft max-w-md mx-auto leading-relaxed">
-              send this link to your partner. once they open it and sign in, both of you land
-              straight inside this same room.
-            </p>
-          )}
-        </div>
-
-        {/* Unmistakable warm invite card whenever the creator is waiting for their person */}
-        {!partner && !isDemo && (
-          <div className="max-w-lg mx-auto letter-sheet p-5 sm:p-6 space-y-4">
-            <div className="text-left">
-              <p className="font-serif italic text-[18px] text-terracotta">your private room link</p>
-              <p className="mt-1 text-xs sm:text-sm font-mono text-ink break-all bg-paper-warm rounded-xl border border-line px-3.5 py-2.5">
-                {inviteUrl}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-ink-muted">
-                code: <strong className="font-mono text-ink">{space.inviteCode}</strong>
-              </span>
-              <button type="button" onClick={handleCopyInvite} className="btn-warm !py-2 !px-4 !text-xs">
-                {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedLink ? 'link copied' : 'copy invite link'}</span>
-              </button>
-            </div>
-          </div>
+      <header className="space-y-2">
+        <h1 className="editorial-heading text-[40px] sm:text-[48px] text-ink">
+          {partner
+            ? `${user.displayName} & ${partner.displayName}`
+            : space.name}
+        </h1>
+        {partner ? (
+          <p className="text-sm text-ink-muted font-mono">
+            {getShortCityFromTimezone(myTz)} {formatLocalTimeForZone(myTz)}
+            <span className="mx-3 text-line-strong">/</span>
+            {getShortCityFromTimezone(partnerTz)} {formatLocalTimeForZone(partnerTz)}
+          </p>
+        ) : (
+          <p className="text-sm text-ink-soft">
+            Waiting for your partner to open the invite link.
+          </p>
         )}
-      </section>
+      </header>
 
-      {/* Today's Same Moment — resting like a folded cream letter */}
-      {activeSession && (
-        <section className="tracing-sheet p-6 sm:p-9 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-serif italic text-[19px] text-terracotta">
-              same moment
-            </span>
-            <span className="text-xs text-ink-muted">
-              {activeSession.status === 'revealed'
-                ? 'both answers opened'
-                : activeSession.status === 'ready'
-                ? 'both sealed · ready to open'
-                : myResponse
-                ? 'your answer is tucked inside'
-                : 'waiting for both of you'}
-            </span>
+      <ListeningStrip
+        partner={partnerListening}
+        self={selfListening}
+        settingsPath="/app/settings"
+        isDemo={isDemo}
+      />
+
+      {!partner && !isDemo && (
+        <section className="paper-panel p-5 space-y-3">
+          <p className="text-sm text-ink font-medium">Invite your partner</p>
+          <p className="text-xs text-ink-soft leading-relaxed">
+            Share this link. Once they sign up or log in, both of you land straight inside this
+            room every time.
+          </p>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
+            <code className="flex-1 text-xs bg-paper border border-line px-3 py-2 text-ink break-all">
+              {inviteUrl}
+            </code>
+            <button type="button" onClick={handleCopyInvite} className="btn-warm !py-2 !text-xs shrink-0">
+              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedLink ? 'Copied' : 'Copy link'}
+            </button>
           </div>
+        </section>
+      )}
 
-          <h2 className="editorial-heading text-[30px] sm:text-[38px] text-ink leading-[1.15]">
-            &ldquo;{activeSession.promptText}&rdquo;
-          </h2>
-
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span
-                className={`px-3 py-1 rounded-full ${
-                  myResponse
-                    ? 'bg-sage-wash text-sage'
-                    : 'bg-paper-soft text-ink-muted'
-                }`}
-              >
-                {user.displayName.toLowerCase()}: {myResponse ? 'sealed' : 'not yet'}
-              </span>
-              {partner && (
-                <span
-                  className={`px-3 py-1 rounded-full ${
-                    partnerResponse
-                      ? 'bg-terracotta-wash text-terracotta'
-                      : 'bg-paper-soft text-ink-muted'
-                  }`}
-                >
-                  {partner.displayName.toLowerCase()}: {partnerResponse ? 'sealed' : 'not yet'}
-                </span>
+      {activeSession && (
+        <section className="pb-10 border-b border-line grid md:grid-cols-12 gap-5 items-end">
+          <div className="md:col-span-8 space-y-2.5">
+            <p className="text-xs text-ink-muted">
+              Same moment
+              {activeSession.status === 'ready' && (
+                <span className="text-rust"> · ready to reveal</span>
               )}
-            </div>
-
-            <Link to={`${basePath}/same-moment`} className="btn-warm !py-2 !px-4 !text-xs">
-              <span>
-                {activeSession.status === 'ready'
-                  ? 'open together'
-                  : myResponse
-                  ? 'view same moment'
-                  : 'write my answer'}
-              </span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              {activeSession.status === 'open' && myResponse && (
+                <span> · waiting on {partner?.displayName.toLowerCase() || 'partner'}</span>
+              )}
+            </p>
+            <h2 className="font-serif text-[30px] sm:text-[34px] leading-[1.16] text-ink">
+              {activeSession.promptText}
+            </h2>
+            {partner && (
+              <p className="text-xs text-ink-faint">
+                {user.displayName}: {myResponse ? 'sealed' : 'not yet'}
+                {' · '}
+                {partner.displayName}: {partnerResponse ? 'sealed' : 'not yet'}
+              </p>
+            )}
+          </div>
+          <div className="md:col-span-4 flex md:justify-end">
+            <Link to={`${basePath}/same-moment`} className="btn-soft">
+              {activeSession.status === 'ready'
+                ? 'Reveal both'
+                : myResponse
+                ? 'Open prompt'
+                : 'Write answer'}
             </Link>
           </div>
         </section>
       )}
 
-      {/* Left on the table — asymmetric calm feed */}
       <section className="space-y-6">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="font-serif italic text-[18px] text-sage">lately</p>
-            <h2 className="editorial-heading text-[34px] text-ink lowercase">
-              left on the table
-            </h2>
-          </div>
-          <Link to={`${basePath}/moments`} className="btn-soft !py-1.5 !px-4 !text-xs">
-            leave a little note
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="text-sm text-ink-muted">Left lately</h2>
+          <Link
+            to={`${basePath}/moments`}
+            className="text-sm text-ink underline underline-offset-4 decoration-line-strong hover:decoration-ink"
+          >
+            Leave a moment
           </Link>
         </div>
 
         {recentMoments.length === 0 ? (
-          <div className="letter-sheet p-10 text-center space-y-3">
-            <p className="font-serif text-[28px] text-ink">
-              the table is still clear.
-            </p>
-            <p className="text-sm text-ink-soft max-w-sm mx-auto leading-relaxed">
-              leave the first little piece of your day — a photo of the sky, a quiet thought, or a
-              song.
-            </p>
-            <div className="pt-2">
-              <Link to={`${basePath}/moments`} className="btn-warm">
-                leave the first moment
-              </Link>
-            </div>
+          <div className="py-10 border-t border-line text-sm text-ink-muted space-y-3">
+            <p>Nothing left here yet.</p>
+            <Link to={`${basePath}/moments`} className="btn-soft">
+              Leave the first note
+            </Link>
           </div>
         ) : (
-          <div className="grid sm:grid-cols-2 gap-6 items-start">
+          <div className="grid sm:grid-cols-2 gap-8 items-start">
             {recentMoments.map((m) => (
               <MomentCard
                 key={m.id}
@@ -241,52 +195,38 @@ export function HomeView({
         )}
       </section>
 
-      {/* Quiet whispers: Sealed letter + Memory Lane + Keepsakes */}
-      <section className="airmail-rule pt-8 grid sm:grid-cols-2 gap-5">
-        {nextCapsule && (
-          <Link
-            to={`${basePath}/capsules`}
-            className="letter-sheet p-5 sm:p-6 flex items-center justify-between gap-4 hover:-translate-y-0.5 transition-transform"
-          >
-            <div className="min-w-0">
-              <p className="font-serif italic text-[16px] text-terracotta">
-                {nextCapsule.canOpen ? 'ready to open now' : 'a sealed letter'}
+      {(nextCapsule || highlightMemory) && (
+        <section className="pt-8 border-t border-line grid sm:grid-cols-2 gap-8 text-sm">
+          {nextCapsule && (
+            <Link to={`${basePath}/capsules`} className="group block space-y-1.5">
+              <p className="text-xs text-ink-faint inline-flex items-center gap-1.5">
+                <Lock className="w-3 h-3" />
+                {nextCapsule.canOpen ? 'Letter ready to open' : 'Sealed letter'}
               </p>
-              <p className="font-serif text-[23px] text-ink leading-tight truncate mt-0.5">
+              <p className="font-serif text-[24px] text-ink group-hover:text-rust transition-colors leading-tight">
                 {nextCapsule.title}
               </p>
-              <p className="text-xs text-ink-muted mt-1">
+              <p className="text-xs text-ink-muted">
                 {nextCapsule.canOpen
-                  ? `from ${nextCapsule.authorName.toLowerCase()}`
-                  : `opens ${formatShortDate(nextCapsule.openAt)} · ${daysUntil(nextCapsule.openAt)} days`}
+                  ? `From ${nextCapsule.authorName}`
+                  : `Opens ${formatShortDate(nextCapsule.openAt)} (${daysUntil(nextCapsule.openAt)} days)`}
               </p>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-terracotta-wash/80 flex items-center justify-center shrink-0 text-terracotta">
-              <Lock className="w-4 h-4 stroke-[1.5]" />
-            </div>
-          </Link>
-        )}
+            </Link>
+          )}
 
-        {highlightMemory && (
-          <Link
-            to={`${basePath}/memories`}
-            className="paper-card p-5 sm:p-6 flex flex-col justify-between hover:-translate-y-0.5 transition-transform"
-          >
-            <div>
-              <p className="font-serif italic text-[16px] text-sage">from your memory lane</p>
-              <p className="font-serif text-[23px] text-ink leading-tight mt-0.5">
+          {highlightMemory && (
+            <Link to={`${basePath}/memories`} className="group block space-y-1.5">
+              <p className="text-xs text-ink-faint">From the diary</p>
+              <p className="font-serif text-[24px] text-ink group-hover:text-rust transition-colors leading-tight">
                 {highlightMemory.title}
               </p>
-              <p className="text-xs text-ink-soft mt-1.5 line-clamp-2 leading-relaxed">
+              <p className="text-xs text-ink-muted line-clamp-2 leading-relaxed">
                 {highlightMemory.body}
               </p>
-            </div>
-            <span className="mt-3 text-xs text-terracotta inline-flex items-center gap-1">
-              revisit memories <ArrowRight className="w-3 h-3" />
-            </span>
-          </Link>
-        )}
-      </section>
+            </Link>
+          )}
+        </section>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Lock, MailOpen, Plus, Hourglass } from 'lucide-react';
+import { Lock, MailOpen, Plus } from 'lucide-react';
 import { daysUntil, formatLongDate, todayIsoDate } from '@/lib/format';
 import type { CapsuleItem } from '@/types/between';
 
@@ -68,27 +68,23 @@ export function CapsulesView({
 
   return (
     <div className="space-y-8 animate-settle">
-      <header className="text-center space-y-2">
-        <p className="font-serif italic text-[19px] text-terracotta inline-flex items-center gap-1.5">
-          <Hourglass className="w-3.5 h-3.5" />
-          time capsules
-        </p>
-        <h1 className="editorial-heading text-[40px] sm:text-[50px] text-ink lowercase">
-          open when the time feels <span className="italic text-terracotta">right.</span>
-        </h1>
-        <p className="text-sm text-ink-soft max-w-md mx-auto leading-relaxed">
-          seal a letter for a future date. contents stay locked until the day arrives.
-        </p>
-        <div className="pt-1">
-          <button
-            type="button"
-            onClick={() => setShowForm((v) => !v)}
-            className="btn-warm !py-2 !px-4 !text-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            seal a letter
-          </button>
+      <header className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-line">
+        <div className="space-y-1">
+          <h1 className="editorial-heading text-[40px] sm:text-[46px] text-ink">
+            Letters
+          </h1>
+          <p className="text-sm text-ink-muted">
+            Sealed notes that stay locked until the opening date arrives.
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowForm((v) => !v)}
+          className="btn-warm !py-1.5 !px-4 !text-xs"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          Write a letter
+        </button>
       </header>
 
       {showForm && (

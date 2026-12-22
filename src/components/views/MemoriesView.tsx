@@ -14,17 +14,16 @@ export function MemoriesView({ memories }: MemoriesViewProps) {
 
   return (
     <div className="space-y-8 animate-settle">
-      <header className="text-center space-y-2">
-        <p className="font-serif italic text-[19px] text-sage">memory lane</p>
-        <h1 className="editorial-heading text-[40px] sm:text-[50px] text-ink lowercase">
-          some things are worth <span className="italic text-sage">keeping.</span>
+      <header className="space-y-1">
+        <h1 className="editorial-heading text-[40px] sm:text-[46px] text-ink">
+          Diary
         </h1>
-        <p className="text-sm text-ink-soft max-w-md mx-auto leading-relaxed">
-          a quiet diary of saved moments, revealed Same Moment pairs, and kept days.
+        <p className="text-sm text-ink-muted">
+          Saved moments and revealed Same Moment answers, in order.
         </p>
       </header>
 
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex flex-wrap gap-2">
         {(
           [
             { id: 'all', label: `all (${memories.length})` },

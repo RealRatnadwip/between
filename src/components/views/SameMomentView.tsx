@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Sparkles, Lock, Eye, BookmarkCheck, Bookmark, Plus } from 'lucide-react';
+import { Lock, Eye, BookmarkCheck, Bookmark, Plus } from 'lucide-react';
 import { formatShortDate } from '@/lib/format';
 import type {
   SameMomentPromptOption,
@@ -107,28 +107,23 @@ export function SameMomentView({
 
   return (
     <div className="space-y-8 animate-settle">
-      <header className="text-center space-y-2">
-        <p className="font-serif italic text-[19px] text-terracotta inline-flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" />
-          same moment
-        </p>
-        <h1 className="editorial-heading text-[40px] sm:text-[50px] text-ink lowercase">
-          answer apart. reveal <span className="italic text-terracotta">together.</span>
-        </h1>
-        <p className="text-sm text-ink-soft max-w-md mx-auto leading-relaxed">
-          both of you answer the same quiet question. neither reply appears until both are tucked
-          inside.
-        </p>
-        <div className="pt-1">
-          <button
-            type="button"
-            onClick={() => setShowNewPrompt((v) => !v)}
-            className="btn-soft !py-1.5 !px-4 !text-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            choose another prompt
-          </button>
+      <header className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-line">
+        <div className="space-y-1">
+          <h1 className="editorial-heading text-[40px] sm:text-[46px] text-ink">
+            Same moment
+          </h1>
+          <p className="text-sm text-ink-muted">
+            Answer apart. Neither reply shows until both are sealed.
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowNewPrompt((v) => !v)}
+          className="btn-soft !py-1.5 !px-3.5 !text-xs"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          New prompt
+        </button>
       </header>
 
       {/* Pick or write a new prompt */}

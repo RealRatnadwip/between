@@ -6,11 +6,9 @@ import {
   BookOpen,
   Hourglass,
   Compass,
-  Settings,
   RotateCcw,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { BrandMark } from '@/components/BrandMark';
 import type { SpaceSummary, UserSummary } from '@/types/between';
 
 interface AppShellProps {
@@ -24,12 +22,12 @@ interface AppShellProps {
 }
 
 const NAV_ITEMS = [
-  { to: '', label: 'our room', shortLabel: 'room', icon: Home, end: true },
+  { to: '', label: 'room', shortLabel: 'room', icon: Home, end: true },
   { to: '/moments', label: 'moments', shortLabel: 'moments', icon: Feather },
   { to: '/same-moment', label: 'same moment', shortLabel: 'same', icon: Sparkles },
-  { to: '/memories', label: 'memories', shortLabel: 'memories', icon: BookOpen },
-  { to: '/capsules', label: 'capsules', shortLabel: 'letters', icon: Hourglass },
-  { to: '/our-world', label: 'keepsakes', shortLabel: 'world', icon: Compass },
+  { to: '/memories', label: 'memories', shortLabel: 'diary', icon: BookOpen },
+  { to: '/capsules', label: 'letters', shortLabel: 'letters', icon: Hourglass },
+  { to: '/our-world', label: 'shelf', shortLabel: 'shelf', icon: Compass },
 ];
 
 export function AppShell({
@@ -42,26 +40,21 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const partner = space?.members.find((m) => m.id !== user.id);
-
-  // Mobile floating dock keeps 5 calm touch targets; Same Moment is front-and-center in Our Room.
   const mobileNavItems = NAV_ITEMS.filter((i) => i.to !== '/same-moment');
 
   return (
-    <div className="min-h-dvh text-ink flex flex-col">
-      {/* Gentle parchment notice when visiting sample room — honest, never corporate */}
+    <div className="min-h-dvh bg-paper text-ink flex flex-col">
+      {/* Honest quiet single-line sample bar when in demo */}
       {isDemo && (
-        <div className="bg-[#f1e9de]/85 border-b border-line/80 px-4 py-2 pt-safe">
+        <div className="bg-paper-soft border-b border-line px-4 sm:px-6 py-1.5 pt-safe">
           <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-ink-soft">
-            <p className="leading-snug">
-              <span className="font-serif italic text-[15px] text-terracotta mr-1.5">sample room</span>
-              <span className="hidden sm:inline">
-                visiting alex &amp; sam&apos;s fictional space.
-              </span>
-            </p>
-
-            <div className="flex items-center gap-2">
+            <span>
+              sample room — Alex &amp; Sam
+            </span>
+            <div className="flex items-center gap-3">
               {onSwitchDemoPartner && (
-                <div className="inline-flex items-center rounded-full bg-paper-warm/90 border border-line-strong/80 p-0.5">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="text-ink-muted">view as</span>
                   {(['demo-alex', 'demo-sam'] as const).map((pid) => {
                     const active = user.id === pid;
                     return (
@@ -69,73 +62,61 @@ export function AppShell({
                         key={pid}
                         type="button"
                         onClick={() => onSwitchDemoPartner(pid)}
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] transition-colors cursor-pointer ${
+                        className={`cursor-pointer transition-colors ${
                           active
-                            ? 'bg-terracotta text-paper font-medium'
-                            : 'text-ink-soft hover:text-ink'
+                            ? 'text-ink underline underline-offset-4 font-medium'
+                            : 'text-ink-muted hover:text-ink'
                         }`}
                       >
-                        {pid === 'demo-alex' ? 'alex' : 'sam'}
+                        {pid === 'demo-alex' ? 'Alex' : 'Sam'}
                       </button>
                     );
                   })}
-                </div>
+                </span>
               )}
               {onResetDemo && (
                 <button
                   type="button"
                   onClick={onResetDemo}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] text-ink-muted hover:text-terracotta transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 text-ink-muted hover:text-rust cursor-pointer"
                   title="Reset sample room"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span className="hidden sm:inline">reset</span>
                 </button>
               )}
-              <Link
-                to="/signup"
-                className="hidden md:inline-flex text-[11px] text-terracotta hover:underline underline-offset-4 ml-1"
-              >
-                make your own room →
-              </Link>
             </div>
           </div>
         </div>
       )}
 
-      {/* Airy translucent top navigation — no SaaS left sidebar */}
-      <header className="sticky top-0 z-30 bg-paper/82 backdrop-blur-md border-b border-line/65">
-        <div className="max-w-5xl mx-auto px-4 sm:px-7 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link to={basePath} className="shrink-0">
-              <BrandMark size={22} withWordmark={false} />
-            </Link>
-            <div className="min-w-0">
-              <Link
-                to={basePath}
-                className="block font-serif text-[21px] leading-none text-ink lowercase truncate"
-              >
-                {partner
-                  ? `${user.displayName.toLowerCase()} & ${partner.displayName.toLowerCase()}`
-                  : space?.name || 'between'}
-              </Link>
-            </div>
-          </div>
-
-          <nav
-            className="hidden md:flex items-center gap-1 rounded-full bg-paper-warm/75 border border-line/80 p-1"
-            aria-label="Room navigation"
+      {/* Flat text-first journal top bar */}
+      <header className="sticky top-0 z-30 bg-paper/95 backdrop-blur-sm border-b border-line">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
+          <Link
+            to={basePath}
+            className="text-[15px] font-medium tracking-[-0.01em] text-ink shrink-0"
           >
+            between
+            {partner && (
+              <span className="hidden sm:inline font-normal text-ink-muted">
+                {' '}
+                / {user.displayName.toLowerCase()} &amp; {partner.displayName.toLowerCase()}
+              </span>
+            )}
+          </Link>
+
+          <nav className="hidden md:flex items-center gap-5" aria-label="Room navigation">
             {NAV_ITEMS.map(({ to, label, end }) => (
               <NavLink
                 key={to || 'home'}
                 to={`${basePath}${to}`}
                 end={end}
                 className={({ isActive }) =>
-                  `px-3.5 py-1.5 rounded-full text-[13px] transition-colors whitespace-nowrap ${
+                  `text-[13px] py-1 border-b transition-colors whitespace-nowrap ${
                     isActive
-                      ? 'bg-paper-soft text-ink font-medium'
-                      : 'text-ink-muted hover:text-ink'
+                      ? 'border-ink text-ink font-medium'
+                      : 'border-transparent text-ink-muted hover:text-ink'
                   }`
                 }
               >
@@ -144,37 +125,32 @@ export function AppShell({
             ))}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-4 text-[13px] shrink-0">
             {isDemo ? (
-              <Link
-                to="/landing"
-                className="text-xs text-ink-muted hover:text-ink px-2.5 py-1.5 rounded-full hover:bg-paper-soft/70 transition-colors"
-              >
-                story
+              <Link to="/signup" className="text-ink-muted hover:text-rust transition-colors">
+                create room
               </Link>
             ) : (
               <Link
                 to="/app/settings"
-                className="inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink px-3 py-1.5 rounded-full hover:bg-paper-soft/75 transition-colors"
-                aria-label="Room settings and invite link"
+                className="text-ink-muted hover:text-ink transition-colors"
               >
-                <Settings className="w-3.5 h-3.5 stroke-[1.6]" />
-                <span className="hidden sm:inline">room</span>
+                settings
               </Link>
             )}
           </div>
         </div>
       </header>
 
-      {/* Open centered room canvas */}
-      <main className="flex-1 w-full px-4 sm:px-7 pt-8 sm:pt-12 pb-28 md:pb-16">
+      {/* Open unboxed paper canvas */}
+      <main className="flex-1 w-full px-4 sm:px-6 pt-8 sm:pt-12 pb-24 md:pb-20">
         <div className="max-w-4xl mx-auto">{children}</div>
       </main>
 
-      {/* Soft floating mobile dock */}
+      {/* Flat quiet mobile bottom bar */}
       <nav
         aria-label="Mobile room navigation"
-        className="md:hidden fixed bottom-3 inset-x-3 z-40 rounded-full bg-paper-warm/94 backdrop-blur-md border border-line-strong/75 shadow-[0_12px_30px_-14px_rgba(49,45,40,0.28)] px-2 py-1.5"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-paper/96 border-t border-line pb-safe"
       >
         <div className="grid grid-cols-5">
           {mobileNavItems.map(({ to, shortLabel, icon: Icon, end }) => (
@@ -183,12 +159,12 @@ export function AppShell({
               to={`${basePath}${to}`}
               end={end}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-[10px] transition-colors ${
-                  isActive ? 'text-terracotta font-medium bg-terracotta-wash/55' : 'text-ink-muted'
+                `flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] transition-colors ${
+                  isActive ? 'text-ink font-medium' : 'text-ink-faint'
                 }`
               }
             >
-              <Icon className="w-[17px] h-[17px] stroke-[1.55]" />
+              <Icon className="w-[17px] h-[17px] stroke-[1.45]" />
               <span>{shortLabel}</span>
             </NavLink>
           ))}

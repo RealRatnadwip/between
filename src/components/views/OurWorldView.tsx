@@ -77,21 +77,22 @@ export function OurWorldView({
 
   return (
     <div className="space-y-8 animate-settle">
-      <header className="text-center space-y-2 relative">
-        <p className="font-serif italic text-[19px] text-sage">our little world</p>
-        <h1 className="editorial-heading text-[40px] sm:text-[50px] text-ink lowercase">
-          a shelf of small <span className="italic text-sage">keepsakes.</span>
-        </h1>
-        <p className="text-sm text-ink-soft max-w-md mx-auto leading-relaxed">
-          every object holds a tiny piece of you two — an inside joke, a favorite mug, a song.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-line">
+        <div className="space-y-1">
+          <h1 className="editorial-heading text-[40px] sm:text-[46px] text-ink">
+            Shelf
+          </h1>
+          <p className="text-sm text-ink-muted">
+            Small objects linked to saved memories and inside jokes.
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => setShowAdd((v) => !v)}
-          className="btn-soft !py-1.5 !px-4 !text-xs mt-2"
+          className="btn-soft !py-1.5 !px-3.5 !text-xs"
         >
           <Plus className="w-3.5 h-3.5" />
-          place a keepsake
+          Place object
         </button>
       </header>
 

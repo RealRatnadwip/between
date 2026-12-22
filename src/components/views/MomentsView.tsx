@@ -89,18 +89,17 @@ export function MomentsView({
 
   return (
     <div className="space-y-9 animate-settle">
-      <header className="text-center space-y-2">
-        <p className="font-serif italic text-[19px] text-sage">moments, not messages</p>
-        <h1 className="editorial-heading text-[40px] sm:text-[50px] text-ink lowercase">
-          leave a little something
+      <header className="space-y-1.5">
+        <h1 className="editorial-heading text-[40px] sm:text-[46px] text-ink">
+          Moments
         </h1>
-        <p className="text-sm text-ink-soft max-w-md mx-auto leading-relaxed">
-          not a chat thread. just a quiet table where you both set down small pieces of your day.
+        <p className="text-sm text-ink-muted">
+          Leave a note, a photograph, or a song from today.
         </p>
       </header>
 
-      {/* Quiet composer */}
-      <form onSubmit={handleSubmit} className="tracing-sheet p-5 sm:p-7 space-y-4">
+      {/* Plain flat composer */}
+      <form onSubmit={handleSubmit} className="border-y border-line py-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             {(

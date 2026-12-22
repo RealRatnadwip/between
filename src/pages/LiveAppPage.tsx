@@ -10,13 +10,14 @@ import { CapsulesView } from '@/components/views/CapsulesView';
 import { OurWorldView } from '@/components/views/OurWorldView';
 import { SettingsView } from '@/components/views/SettingsView';
 import { api, ApiError } from '@/lib/api';
-import type { SpaceOverviewPayload } from '@/types/between';
+import type { SpaceOverviewPayload, SpotifyListeningPayload } from '@/types/between';
 
 export function LiveAppPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
   const [overview, setOverview] = useState<SpaceOverviewPayload | null>(null);
+  const [listening, setListening] = useState<SpotifyListeningPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [unauthenticated, setUnauthenticated] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
@@ -46,9 +47,29 @@ export function LiveAppPage() {
     }
   }, []);
 
+  const loadListening = useCallback(async () => {
+    try {
+      const data = await api.spotifyListening();
+      setListening(data);
+    } catch {
+      // Quietly ignore transient Spotify polling failures.
+    }
+  }, []);
+
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (!overview?.space) return;
+    loadListening();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadListening();
+      }
+    }, 30_000);
+    return () => window.clearInterval(interval);
+  }, [overview?.space?.id, loadListening]);
 
   if (loading) {
     return (
@@ -215,6 +236,8 @@ export function LiveAppPage() {
               sameMomentSessions={overview.sameMomentSessions}
               memories={overview.memories}
               capsules={overview.capsules}
+              partnerListening={listening?.partner || null}
+              selfListening={listening?.self || null}
               onSaveMomentToMemory={async (id) => {
                 const next = await api.saveMomentAsMemory(id);
                 setOverview(next);
@@ -304,7 +327,10 @@ export function LiveAppPage() {
             <SettingsView
               user={overview.user}
               space={overview.space}
-              onSpaceUpdated={load}
+              onSpaceUpdated={async () => {
+                await load();
+                await loadListening();
+              }}
               onLogout={handleLogout}
             />
           }
