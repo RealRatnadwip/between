@@ -1,4 +1,32 @@
-# BETWEEN — Deployment Guide
+# between — Deployment Guide
+
+This guide deploys **between** to **Vercel** (primary, recommended) or **Netlify** (legacy config kept in `netlify.toml`), backed by **Neon PostgreSQL** and custom domain **`between.745482.xyz`**.
+
+## Quick Vercel Deployment
+
+1. Push your latest `main` branch to GitHub.
+2. Go to [vercel.com/new](https://vercel.com/new) and import the `between` repository.
+3. Vercel detects `vercel.json` automatically:
+   - **Framework Preset:** Vite
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+   - **API Route:** `/api/(.*)` routes to `api/index.ts` (wraps the shared Web `Request`/`Response` handler in `netlify/functions/api.ts`).
+   - **SPA Fallback:** All other routes rewrite to `/index.html`.
+4. Add **Environment Variables** in **Project Settings → Environment Variables** (for Production):
+   - `DATABASE_URL` — your Neon pooled connection string (`postgresql://...?sslmode=require`)
+   - `APP_URL` — `https://between.745482.xyz`
+   - `SPOTIFY_CLIENT_ID` — *(optional)* from Spotify Developer Dashboard
+   - `SPOTIFY_CLIENT_SECRET` — *(optional)* from Spotify Developer Dashboard
+   - `SPOTIFY_REDIRECT_URI` — *(optional)* `https://between.745482.xyz/api/spotify/callback`
+   - `SPOTIFY_TOKEN_KEY` — *(optional)* random secret for encrypting Spotify tokens at rest
+   - Do **not** set `VITE_` prefixes on any secret. Do **not** manually set `NODE_ENV=production` in build env if installing devDependencies is skipped; Vercel handles Vite production mode automatically.
+5. Click **Deploy**, then smoke-test `https://<your-vercel-url>/api/health` → expect `{"ok":true,"databaseConfigured":true,"demoAvailable":true}`.
+6. Add **`between.745482.xyz`** in **Project Settings → Domains** and create the DNS record Vercel displays (typically `CNAME between -> cname.vercel-dns.com`, DNS only while TLS verifies).
+7. In **Spotify Developer Dashboard → Settings → Redirect URIs**, add `https://between.745482.xyz/api/spotify/callback` and save.
+
+---
+
+> **Legacy Netlify notes:** Existing `netlify.toml` instructions remain below for reference.
 
 This guide takes a clean environment through deploying BETWEEN to **Netlify** with **Neon PostgreSQL** and connecting the custom domain **`between.745482.xyz`**.
 
