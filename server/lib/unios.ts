@@ -394,17 +394,36 @@ export async function* streamUniosReply(options: {
   input: string;
 }): AsyncGenerator<string> {
   const ai = getClient();
-  const stream = await ai.interactions.create({
-    model: UNIOS_PRIMARY_MODEL,
-    system_instruction: options.systemInstruction,
-    input: options.input,
-    store: false,
-    stream: true,
-  });
+  const modelsToTry = [UNIOS_PRIMARY_MODEL, UNIOS_MEMORY_MODEL];
 
-  for await (const event of stream) {
-    if (event.event_type === 'step.delta' && event.delta?.type === 'text' && event.delta.text) {
-      yield event.delta.text;
+  for (let i = 0; i < modelsToTry.length; i += 1) {
+    const model = modelsToTry[i];
+    let emittedAny = false;
+    try {
+      const stream = await ai.interactions.create({
+        model,
+        system_instruction: options.systemInstruction,
+        input: options.input,
+        store: false,
+        stream: true,
+      });
+
+      for await (const event of stream) {
+        if (event.event_type === 'step.delta' && event.delta?.type === 'text' && event.delta.text) {
+          emittedAny = true;
+          yield event.delta.text;
+        }
+      }
+      return;
+    } catch (err) {
+      // Only fall back to the lighter Gemini model if no tokens were streamed yet.
+      if (emittedAny || i === modelsToTry.length - 1) {
+        throw err;
+      }
+      console.warn(
+        `[unios-stream-fallback] ${model} failed before output, retrying with ${modelsToTry[i + 1]}`,
+        err instanceof Error ? err.message : err
+      );
     }
   }
 }

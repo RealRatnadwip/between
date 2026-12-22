@@ -54,6 +54,8 @@ try {
 const sql = neon(normalizedUrl);
 
 const TABLES_TO_DROP = [
+  'coach_memories',
+  'coach_preferences',
   'media_files',
   'shared_objects',
   'capsules',
