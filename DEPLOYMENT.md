@@ -129,7 +129,7 @@ Do **not** set `VITE_DATABASE_URL`, `VITE_SPOTIFY_CLIENT_SECRET`, or expose any 
 1. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and click **Create app**.
 2. Add the exact **Redirect URI(s)**:
    - Production: `https://between.745482.xyz/api/spotify/callback`
-   - Local dev: `http://localhost:5173/api/spotify/callback` (use the exact host you browse on so session cookies match)
+   - Local dev: `http://127.0.0.1:5173/api/spotify/callback` (Spotify rejects `localhost` for new apps; open BETWEEN on `http://127.0.0.1:5173` in your browser so session and CSRF cookies match the callback host)
 3. Under **User Management**, add both your Spotify email and your partner's Spotify email while the app is in Development Mode (Spotify requires allowlisting test users in dev mode).
 4. Copy **Client ID** and **Client Secret** into `.env` (locally) and Netlify Environment Variables (production).
 5. Run `npm run db:migrate` so `002_spotify_connections.sql` creates `spotify_connections`.
