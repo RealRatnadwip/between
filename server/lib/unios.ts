@@ -1,8 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 
-export const UNIOS_PRIMARY_MODEL = 'gemini-4-hydrogen';
-export const UNIOS_MEMORY_MODEL = 'gemini-3.5-flash-lite';
+export const UNIOS_PRIMARY_MODEL = 'gemini-3.5-flash-lite';
+export const UNIOS_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+export const UNIOS_MEMORY_MODEL = 'gemini-3.1-flash-lite';
 export const UNIOS_DAILY_LIMIT = 100;
 export const UNIOS_MAX_MEMORIES = 40;
 
@@ -54,7 +55,7 @@ function getClient(): GoogleGenAI {
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured.');
   }
-  return new GoogleGenAI({ apiKey });
+  return new GoogleGenAI({ apiKey, httpOptions: { timeout: 25_000 } });
 }
 
 const CRISIS_PATTERN =
@@ -473,7 +474,7 @@ export async function* streamUniosReply(options: {
   input: string;
 }): AsyncGenerator<string> {
   const ai = getClient();
-  const modelsToTry = [UNIOS_PRIMARY_MODEL, UNIOS_MEMORY_MODEL];
+  const modelsToTry = [UNIOS_PRIMARY_MODEL, UNIOS_FALLBACK_MODEL];
 
   for (let i = 0; i < modelsToTry.length; i += 1) {
     const model = modelsToTry[i];

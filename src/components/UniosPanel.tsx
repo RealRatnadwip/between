@@ -590,6 +590,7 @@ export function UniosPanel({
             );
           } else if (payload.type === 'error') {
             setError(payload.error || 'Something went wrong while unios was replying.');
+            setMessages((prev) => prev.filter((m) => m.id !== assistantId || m.content.length > 0));
           }
         }
       }
