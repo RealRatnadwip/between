@@ -247,69 +247,55 @@ function BirdOutfit({
   uid: string;
 }) {
   if (tone === 'warm') {
-    // Cozy two-layer knitted terracotta scarf with yarn rib hatching, shading & tassel fringe.
+    // Cozy two-layer knitted terracotta scarf: hanging tails rendered FIRST so the neck wrap
+    // always covers their top seam cleanly (zero detachment/gap during any sway or hop).
     return (
       <g stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
-        {/* Back wrap fold with warm gradient */}
-        <path
-          d="M54 36.2 C60 40.2 70.5 40.8 78.5 37.8 C79.5 40.2 78.8 42.4 77 43.2 C68.5 45.2 58.2 44.2 52.8 40.5 C51.6 38.8 52.2 37.2 54 36.2 Z"
-          fill={`url(#${uid}-scarf)`}
-          strokeWidth="1.3"
-        />
-        {/* Subtle knitted rib stitches */}
-        <path
-          d="M57.5 38.2 L56.8 41.2 M61.2 39.4 L60.6 42.6 M65.2 40.1 L64.8 43.2 M69.4 40.3 L69.2 43.2 M73.5 39.8 L73.8 42.7"
-          stroke="#4b1e16"
-          strokeWidth="0.7"
-          opacity="0.35"
-          fill="none"
-        />
-        {/* Inner scarf fold crease */}
-        <path
-          d="M55.2 39.2 C62 42.5 70.5 42.8 76.8 40.4"
-          stroke="currentColor"
-          strokeWidth="0.95"
-          opacity="0.5"
-          fill="none"
-        />
-        {/* Hanging fringed tails (sway gently!) */}
+        {/* Hanging fringed tails (tucked under neck wrap, gentle sway) */}
         <g className="unios-scarf-tails">
           {/* Shorter left tail */}
           <path
-            d="M68.2 42.2 L66.6 54.6 L72.4 55.2 L73.4 42.8 Z"
+            d="M68.8 39.2 L67.2 52.8 L72.4 53.4 L73.6 39.6 Z"
             fill={`url(#${uid}-scarf)`}
-            strokeWidth="1.25"
+            strokeWidth="1.2"
           />
           {/* Longer right tail */}
           <path
-            d="M72.6 42 L74.2 56.8 L80.2 55.8 L77.6 41.6 Z"
+            d="M72.4 39.2 L73.8 54.6 L79.2 53.8 L77.2 39 Z"
             fill={`url(#${uid}-scarf)`}
-            strokeWidth="1.25"
+            strokeWidth="1.2"
           />
-          {/* Knit rib texture on hanging tails */}
+          {/* Subtle vertical knit fold lines (clean, not plaid) */}
           <path
-            d="M68 46.2 L72.4 46.6 M67.4 50.4 L72 50.8 M73.6 46.4 L78.1 45.8 M74.1 51.2 L78.8 50.4"
+            d="M70.6 42.5 L69.8 51.8 M75.6 42.5 L76.6 52.6"
             stroke="#4b1e16"
             strokeWidth="0.7"
             opacity="0.32"
             fill="none"
           />
-          {/* Soft fabric highlight edge */}
-          <path
-            d="M69.2 43.2 L67.8 53.5 M76.5 42.6 L78.8 54.5"
-            stroke="#fff7f4"
-            strokeWidth="0.8"
-            opacity="0.35"
-            fill="none"
-          />
           {/* Tiny tassel fringe */}
           <path
-            d="M67.2 55 L66.8 57.5 M69.6 55.3 L69.2 57.8 M71.8 55.4 L71.4 57.9 M74.8 57 L75 59.5 M77.2 56.5 L77.6 59 M79.5 56 L80.1 58.4"
+            d="M67.8 53.1 L67.4 55.6 M69.9 53.4 L69.5 55.9 M71.9 53.5 L71.6 56 M74.4 54.8 L74.6 57.3 M76.5 54.5 L76.9 57 M78.5 54.1 L79 56.5"
             stroke={accent}
             strokeWidth="1.15"
             fill="none"
           />
         </g>
+
+        {/* Neck wrap drawn ON TOP so the top of the hanging tails is always cleanly tucked in */}
+        <path
+          d="M54 36.2 C60 40.2 70.5 40.8 78.5 37.8 C79.5 40.2 78.8 42.4 77 43.2 C68.5 45.2 58.2 44.2 52.8 40.5 C51.6 38.8 52.2 37.2 54 36.2 Z"
+          fill={`url(#${uid}-scarf)`}
+          strokeWidth="1.3"
+        />
+        {/* Inner scarf fold crease */}
+        <path
+          d="M55.2 39.2 C62 42.5 70.5 42.8 76.8 40.4"
+          stroke="#4b1e16"
+          strokeWidth="0.85"
+          opacity="0.42"
+          fill="none"
+        />
       </g>
     );
   }
@@ -488,8 +474,8 @@ function ArticulatedBird({
       if (scarfRef.current) {
         const tails = scarfRef.current.querySelector('.unios-scarf-tails');
         if (tails) {
-          const sway = Math.sin(tSec * 3.8) * 5.2 + rot * 0.65;
-          tails.setAttribute('transform', `rotate(${sway.toFixed(1)} 72 42)`);
+          const sway = Math.sin(tSec * 3.2) * 3.4 + rot * 0.4;
+          tails.setAttribute('transform', `rotate(${sway.toFixed(1)} 72.5 40.5)`);
         }
       }
 
