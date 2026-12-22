@@ -11,8 +11,10 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 import { UniosBird } from '@/components/UniosBird';
 import { UniosPanel } from '@/components/UniosPanel';
+import { UniosStoryScene } from '@/components/UniosStoryScene';
+import { api } from '@/lib/api';
 import { getMemberLabel } from '@/lib/format';
-import type { SpaceSummary, UserSummary } from '@/types/between';
+import type { CoachPreferences, SpaceSummary, UserSummary } from '@/types/between';
 
 interface AppShellProps {
   basePath: '/app' | '/app/demo';
@@ -48,6 +50,26 @@ export function AppShell({
   const partnerLabel = partner ? getMemberLabel(partner) : '';
   const mobileNavItems = NAV_ITEMS.filter((i) => i.to !== '/same-moment');
   const [uniosOpen, setUniosOpen] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const [coachPrefs, setCoachPrefs] = useState<CoachPreferences>(() => {
+    const fallback: CoachPreferences = {
+      defaultSaveMemory: true,
+      memoryMode: 'standard',
+      coachingTone: 'balanced',
+      readMoments: false,
+      readSameMoment: false,
+      walkthroughSeen: false,
+      dailyTurnsUsed: 0,
+      dailyTurnsLimit: 100,
+    };
+    try {
+      const raw = window.localStorage.getItem(`between:unios:demo-prefs:${user.id}`);
+      if (raw) return { ...fallback, ...JSON.parse(raw) };
+    } catch {
+      // ignore
+    }
+    return fallback;
+  });
   const [uniosHasUnreadIntro, setUniosHasUnreadIntro] = useState(() => {
     try {
       return window.localStorage.getItem(`between:unios:intro-seen:${user.id}`) !== '1';
@@ -64,7 +86,42 @@ export function AppShell({
     } catch {
       setUniosHasUnreadIntro(true);
     }
-  }, [user.id]);
+    if (!isDemo) {
+      api
+        .coachStatus()
+        .then((res) => {
+          setCoachPrefs(res.preferences);
+          if (res.preferences.walkthroughSeen) {
+            setUniosHasUnreadIntro(false);
+            window.localStorage.setItem(`between:unios:intro-seen:${user.id}`, '1');
+          }
+        })
+        .catch(() => undefined);
+    }
+  }, [user.id, isDemo]);
+
+  function handleUpdateCoachPrefs(patch: Partial<CoachPreferences>) {
+    setCoachPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        window.localStorage.setItem(`between:unios:demo-prefs:${user.id}`, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+    if (!isDemo) {
+      api.coachUpdatePreferences(patch).catch(() => undefined);
+    }
+  }
+
+  function handleOpenUnios() {
+    if (uniosHasUnreadIntro) {
+      setStoryOpen(true);
+    } else {
+      setUniosOpen(true);
+    }
+  }
 
   return (
     <div className="min-h-dvh bg-paper text-ink flex flex-col">
@@ -152,7 +209,7 @@ export function AppShell({
           <div className="flex items-center gap-3.5 text-[13px] shrink-0">
             <button
               type="button"
-              onClick={() => setUniosOpen(true)}
+              onClick={handleOpenUnios}
               className="unios-btn-tactile relative inline-flex items-center gap-1.5 px-2.5 py-1 border border-line bg-paper-warm text-ink-soft hover:text-ink hover:border-ink/40 rounded-[3px] cursor-pointer"
               aria-label={
                 uniosHasUnreadIntro
@@ -160,7 +217,11 @@ export function AppShell({
                   : 'Open unios relationship coach'
               }
             >
-              <UniosBird size={16} variant={uniosHasUnreadIntro ? 'hop' : 'idle'} />
+              <UniosBird
+                size={18}
+                variant={uniosHasUnreadIntro ? 'hop' : 'idle'}
+                tone={coachPrefs.coachingTone}
+              />
               <span>unios</span>
               {uniosHasUnreadIntro && (
                 <span
@@ -216,12 +277,37 @@ export function AppShell({
         </div>
       </nav>
 
+      {/* Fullscreen interactive arrival story with audio & outfit wardrobe */}
+      <UniosStoryScene
+        open={storyOpen}
+        prefs={coachPrefs}
+        userName={user.displayName}
+        onUpdatePrefs={handleUpdateCoachPrefs}
+        onClose={() => setStoryOpen(false)}
+        onComplete={() => {
+          setStoryOpen(false);
+          setUniosHasUnreadIntro(false);
+          try {
+            window.localStorage.setItem(`between:unios:intro-seen:${user.id}`, '1');
+          } catch {
+            // ignore
+          }
+          setUniosOpen(true);
+        }}
+      />
+
       {/* Private per-user AI relationship coach panel */}
       <UniosPanel
         open={uniosOpen}
         onClose={() => setUniosOpen(false)}
         user={user}
         isDemo={isDemo}
+        externalPrefs={coachPrefs}
+        onExternalPrefsChange={(next) => setCoachPrefs(next)}
+        onReplayStory={() => {
+          setUniosOpen(false);
+          setStoryOpen(true);
+        }}
         onIntroComplete={() => {
           setUniosHasUnreadIntro(false);
           try {

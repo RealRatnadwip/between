@@ -31,6 +31,9 @@ interface UniosPanelProps {
   onClose: () => void;
   user: UserSummary;
   isDemo?: boolean;
+  externalPrefs?: CoachPreferences;
+  onExternalPrefsChange?: (next: CoachPreferences) => void;
+  onReplayStory?: () => void;
   onIntroComplete?: () => void;
 }
 
@@ -232,6 +235,9 @@ export function UniosPanel({
   onClose,
   user,
   isDemo = false,
+  externalPrefs,
+  onExternalPrefsChange,
+  onReplayStory,
   onIntroComplete,
 }: UniosPanelProps) {
   const [view, setView] = useState<'chat' | 'memories' | 'walkthrough'>('chat');
@@ -263,6 +269,12 @@ export function UniosPanel({
   }, [user.id, messages]);
 
   useEffect(() => {
+    if (externalPrefs) {
+      setPrefs(externalPrefs);
+    }
+  }, [externalPrefs]);
+
+  useEffect(() => {
     if (!open) return;
     let active = true;
 
@@ -273,10 +285,7 @@ export function UniosPanel({
           ? { ...DEFAULT_PREFS, ...JSON.parse(storedPrefs) }
           : { ...DEFAULT_PREFS };
         setPrefs(nextPrefs);
-        if (!nextPrefs.walkthroughSeen) {
-          setView('walkthrough');
-          setWalkthroughStep(0);
-        }
+        onExternalPrefsChange?.(nextPrefs);
         const storedMem = window.localStorage.getItem(getDemoMemoriesKey(user.id));
         setMemories(storedMem ? JSON.parse(storedMem) : []);
       } catch {
@@ -291,11 +300,8 @@ export function UniosPanel({
         if (!active) return;
         setConfigured(status.configured);
         setPrefs(status.preferences);
+        onExternalPrefsChange?.(status.preferences);
         setMemories(memRes.memories || []);
-        if (!status.preferences.walkthroughSeen) {
-          setView('walkthrough');
-          setWalkthroughStep(0);
-        }
       })
       .catch(() => {
         // Keep panel usable even if status call fails momentarily.
@@ -355,6 +361,7 @@ export function UniosPanel({
       defaultSaveMemory: nextMemoryMode !== 'off',
     };
     setPrefs(next);
+    onExternalPrefsChange?.(next);
 
     if (isDemo) {
       try {
@@ -643,7 +650,11 @@ export function UniosPanel({
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <span style={{ color: theme.accent }}>
-              <UniosBird size={30} variant={streaming ? 'thinking' : 'idle'} />
+              <UniosBird
+                size={32}
+                variant={streaming ? 'thinking' : 'idle'}
+                tone={prefs.coachingTone}
+              />
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -965,8 +976,12 @@ export function UniosPanel({
                 <button
                   type="button"
                   onClick={() => {
-                    setWalkthroughStep(0);
-                    setView('walkthrough');
+                    if (onReplayStory) {
+                      onReplayStory();
+                    } else {
+                      setWalkthroughStep(0);
+                      setView('walkthrough');
+                    }
                   }}
                   className="text-[11px] text-ink-muted underline underline-offset-4 hover:text-ink cursor-pointer"
                 >
@@ -1074,7 +1089,7 @@ export function UniosPanel({
                 <div className="py-5 space-y-5 unios-step">
                   <div className="space-y-2">
                     <div style={{ color: theme.accent }}>
-                      <UniosBird size={48} variant="idle" />
+                      <UniosBird size={52} variant="idle" tone={prefs.coachingTone} />
                     </div>
                     <p
                       className="font-serif text-[28px] leading-[1.15]"
