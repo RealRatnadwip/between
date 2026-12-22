@@ -55,7 +55,7 @@ async function getUserSpace(sql: NeonQueryFunction<false, false>, userId: string
 
   const s = spaceRows[0];
   const memberRows = await sql`
-    SELECT u.id, u.display_name, sm.role, sm.joined_at
+    SELECT u.id, u.display_name, u.timezone, sm.role, sm.joined_at
     FROM space_members sm
     INNER JOIN users u ON u.id = sm.user_id
     WHERE sm.space_id = ${s.id}
@@ -71,10 +71,46 @@ async function getUserSpace(sql: NeonQueryFunction<false, false>, userId: string
       id: String(m.id),
       displayName: String(m.display_name),
       role: (m.role === 'creator' ? 'creator' : 'partner') as 'creator' | 'partner',
+      timezone: String(m.timezone || 'UTC'),
       joinedAt: new Date(String(m.joined_at)).toISOString(),
     })),
     createdAt: new Date(String(s.created_at)).toISOString(),
   };
+}
+
+async function tryJoinSpaceByInviteCode(
+  sql: NeonQueryFunction<false, false>,
+  userId: string,
+  rawInviteCode: string
+): Promise<{ status: 'joined' | 'already_in_same' | 'already_in_other' | 'not_found' | 'full'; spaceId?: string }> {
+  const inviteCode = cleanText(rawInviteCode, 24).toUpperCase();
+  if (!inviteCode) return { status: 'not_found' };
+
+  const found = await sql`
+    SELECT id FROM spaces WHERE UPPER(invite_code) = ${inviteCode} LIMIT 1
+  `;
+  if (found.length === 0) return { status: 'not_found' };
+  const spaceId = String(found[0].id);
+
+  const existingSpace = await getUserSpace(sql, userId);
+  if (existingSpace) {
+    if (existingSpace.id === spaceId) return { status: 'already_in_same', spaceId };
+    return { status: 'already_in_other', spaceId };
+  }
+
+  const countRows = await sql`
+    SELECT COUNT(*)::int AS total FROM space_members WHERE space_id = ${spaceId}
+  `;
+  if (Number(countRows[0].total) >= 2) {
+    return { status: 'full', spaceId };
+  }
+
+  await sql`
+    INSERT INTO space_members (space_id, user_id, role)
+    VALUES (${spaceId}, ${userId}, 'partner')
+    ON CONFLICT (space_id, user_id) DO NOTHING
+  `;
+  return { status: 'joined', spaceId };
 }
 
 async function loadSpaceOverview(sql: NeonQueryFunction<false, false>, user: AuthUser) {
@@ -289,6 +325,34 @@ export default async function handler(request: Request): Promise<Response> {
   }
 
   try {
+    // ── Public invite preview (safe: exposes only room name & creator first name) ──
+    const invitePreviewMatch = path.match(/^\/spaces\/invite\/([^/]+)$/);
+    if (invitePreviewMatch && method === 'GET') {
+      const code = decodeURIComponent(invitePreviewMatch[1]).trim().toUpperCase().slice(0, 24);
+      const rows = await sql`
+        SELECT s.id, s.name, s.invite_code, u.display_name AS creator_name,
+               (SELECT COUNT(*)::int FROM space_members sm WHERE sm.space_id = s.id) AS member_count
+        FROM spaces s
+        LEFT JOIN users u ON u.id = s.created_by
+        WHERE UPPER(s.invite_code) = ${code}
+        LIMIT 1
+      `;
+      if (rows.length === 0) {
+        return notFound('No room matches that invite link.');
+      }
+      const r = rows[0];
+      const memberCount = Number(r.member_count || 0);
+      return json({
+        invite: {
+          inviteCode: String(r.invite_code),
+          spaceName: String(r.name),
+          creatorName: String(r.creator_name || 'your person'),
+          memberCount,
+          isFull: memberCount >= 2,
+        },
+      });
+    }
+
     // ── Auth routes ──────────────────────────────────────────────
     if (path === '/auth/signup' && method === 'POST') {
       const ip = getClientIp(request);
@@ -302,6 +366,7 @@ export default async function handler(request: Request): Promise<Response> {
       const displayName = cleanText(body.displayName, 60);
       const password = typeof body.password === 'string' ? body.password : '';
       const timezone = cleanText(body.timezone, 64) || 'UTC';
+      const inviteCode = cleanText(body.inviteCode, 24);
 
       if (!email || !email.includes('@')) return badRequest('Please enter a valid email address.');
       if (!displayName) return badRequest('Please share the name your partner knows you by.');
@@ -319,16 +384,24 @@ export default async function handler(request: Request): Promise<Response> {
         RETURNING id, email, display_name, timezone
       `;
       const u = inserted[0];
-      const token = await createSession(sql, String(u.id));
+      const userId = String(u.id);
+      const token = await createSession(sql, userId);
+
+      let joinedSpace = false;
+      if (inviteCode) {
+        const joinResult = await tryJoinSpaceByInviteCode(sql, userId, inviteCode);
+        joinedSpace = joinResult.status === 'joined' || joinResult.status === 'already_in_same';
+      }
 
       return json(
         {
           user: {
-            id: String(u.id),
+            id: userId,
             email: String(u.email),
             displayName: String(u.display_name),
             timezone: String(u.timezone),
           },
+          joinedSpace,
         },
         {
           status: 201,
@@ -347,6 +420,7 @@ export default async function handler(request: Request): Promise<Response> {
 
       const email = cleanText(body.email, 160).toLowerCase();
       const password = typeof body.password === 'string' ? body.password : '';
+      const inviteCode = cleanText(body.inviteCode, 24);
       if (!email || !password) return badRequest('Email and password are required.');
 
       const rows = await sql`
@@ -360,15 +434,24 @@ export default async function handler(request: Request): Promise<Response> {
       }
 
       const u = rows[0];
-      const token = await createSession(sql, String(u.id));
+      const userId = String(u.id);
+      const token = await createSession(sql, userId);
+
+      let joinedSpace = false;
+      if (inviteCode) {
+        const joinResult = await tryJoinSpaceByInviteCode(sql, userId, inviteCode);
+        joinedSpace = joinResult.status === 'joined' || joinResult.status === 'already_in_same';
+      }
+
       return json(
         {
           user: {
-            id: String(u.id),
+            id: userId,
             email: String(u.email),
             displayName: String(u.display_name),
             timezone: String(u.timezone),
           },
+          joinedSpace,
         },
         { headers: { 'set-cookie': buildSessionCookie(token, request) } }
       );
@@ -442,36 +525,34 @@ export default async function handler(request: Request): Promise<Response> {
       return json(overview, { status: 201 });
     }
 
-    if (path === '/spaces/join' && method === 'POST') {
+    if (path === '/spaces' && method === 'PATCH') {
       const existing = await getUserSpace(sql, user.id);
-      if (existing) {
-        return json({ error: 'You already belong to a shared space.' }, { status: 409 });
-      }
+      if (!existing) return notFound('You are not in a shared room yet.');
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid request body.');
+      const name = cleanText(body.name, 80);
+      if (!name) return badRequest('Give your room a gentle name.');
+      await sql`UPDATE spaces SET name = ${name} WHERE id = ${existing.id}`;
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview);
+    }
+
+    if (path === '/spaces/join' && method === 'POST') {
       const body = await readJsonBody(request);
       if (!body) return badRequest('Invalid request body.');
       const inviteCode = cleanText(body.inviteCode, 24).toUpperCase();
       if (!inviteCode) return badRequest('Invite code is required.');
 
-      const found = await sql`
-        SELECT id FROM spaces WHERE UPPER(invite_code) = ${inviteCode} LIMIT 1
-      `;
-      if (found.length === 0) {
-        return notFound('No space matches that invite code.');
+      const result = await tryJoinSpaceByInviteCode(sql, user.id, inviteCode);
+      if (result.status === 'not_found') {
+        return notFound('No room matches that invite code.');
       }
-      const spaceId = String(found[0].id);
-
-      const countRows = await sql`
-        SELECT COUNT(*)::int AS total FROM space_members WHERE space_id = ${spaceId}
-      `;
-      if (Number(countRows[0].total) >= 2) {
-        return json({ error: 'This space already has both people inside.' }, { status: 409 });
+      if (result.status === 'already_in_other') {
+        return json({ error: 'You already belong to another private room.' }, { status: 409 });
       }
-
-      await sql`
-        INSERT INTO space_members (space_id, user_id, role)
-        VALUES (${spaceId}, ${user.id}, 'partner')
-        ON CONFLICT (space_id, user_id) DO NOTHING
-      `;
+      if (result.status === 'full') {
+        return json({ error: 'This room already has both people inside.' }, { status: 409 });
+      }
 
       const overview = await loadSpaceOverview(sql, user);
       return json(overview);

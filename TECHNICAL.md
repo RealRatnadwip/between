@@ -100,8 +100,9 @@ between/
 | --- | --- | --- | --- |
 | `/` | `LandingPage` | Public | Root serves the public landing experience |
 | `/landing` | `LandingPage` | Public | Direct canonical landing route |
-| `/login` | `AuthPage` (`mode="login"`) | Public | Shows notice if `DATABASE_URL` is absent |
-| `/signup` | `AuthPage` (`mode="signup"`) | Public | Creates account and session cookie |
+| `/login` | `AuthPage` (`mode="login"`) | Public | Shows notice if `DATABASE_URL` is absent; auto-joins room if `?invite=CODE` is present |
+| `/signup` | `AuthPage` (`mode="signup"`) | Public | Creates account, sets session cookie, auto-joins invited room if `?invite=CODE` is present |
+| `/join/:code` | `JoinSpacePage` | Public | Safe invite preview showing room name + creator name; persists pending invite across auth and sends straight into `/app` |
 | `/app/demo/*` | `DemoAppPage` | Public | Sample space (`Alex` & `Sam`) backed by `localStorage` |
 | `/app` | `LiveAppPage` → `HomeView` | Auth required | Redirects to `/login?next=/app` if 401 |
 | `/app/moments` | `MomentsView` | Auth required | Shared moments feed and composer |
@@ -207,8 +208,10 @@ All routes are served by `netlify/functions/api.ts` under `/api/*` with `Cache-C
 | `POST` | `/api/auth/logout` | Public | Deletes session row and clears cookie |
 | `GET` | `/api/auth/me` | Required | Returns current user and space summary |
 | `GET` | `/api/space/overview` | Required | Returns user, space, moments, prompts, sessions, memories, capsules, objects |
+| `GET` | `/api/spaces/invite/:code` | Public | Safe invite preview (`spaceName`, `creatorName`, `memberCount`, `isFull`) |
 | `POST` | `/api/spaces` | Required | Creates space, unique invite code, creator membership, and starter prompt |
-| `POST` | `/api/spaces/join` | Required | Joins space by invite code (enforces max 2 members) |
+| `PATCH` | `/api/spaces` | Required | Renames the viewer's shared room |
+| `POST` | `/api/spaces/join` | Required | Joins space by invite code (enforces max 2 members; idempotent if already in same room) |
 | `POST` | `/api/moments` | Required | Creates a `text`, `note`, `photo`, or `song` moment |
 | `POST` | `/api/moments/:id/save-memory` | Required | Copies moment into `memories` (verifies space membership) |
 | `POST` | `/api/same-moment/sessions` | Required | Starts a prompt session from seed list or custom prompt |

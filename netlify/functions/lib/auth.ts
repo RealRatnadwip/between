@@ -53,12 +53,15 @@ export function parseCookie(header: string | null, name: string): string | null 
   return null;
 }
 
-export function buildSessionCookie(token: string, request: Request): string {
-  const isHttps =
-    request.url.startsWith('https://') ||
-    request.headers.get('x-forwarded-proto') === 'https' ||
-    process.env.NODE_ENV === 'production';
+function isSecureRequest(request: Request): boolean {
+  if (request.url.startsWith('https://')) return true;
+  const proto = request.headers.get('x-forwarded-proto');
+  if (proto && proto.split(',')[0].trim().toLowerCase() === 'https') return true;
+  return false;
+}
 
+export function buildSessionCookie(token: string, request: Request): string {
+  const isHttps = isSecureRequest(request);
   const maxAge = SESSION_DURATION_DAYS * 24 * 60 * 60;
   const attrs = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
@@ -72,11 +75,7 @@ export function buildSessionCookie(token: string, request: Request): string {
 }
 
 export function buildClearSessionCookie(request: Request): string {
-  const isHttps =
-    request.url.startsWith('https://') ||
-    request.headers.get('x-forwarded-proto') === 'https' ||
-    process.env.NODE_ENV === 'production';
-
+  const isHttps = isSecureRequest(request);
   const attrs = [
     `${SESSION_COOKIE_NAME}=`,
     'Path=/',

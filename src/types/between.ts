@@ -20,9 +20,18 @@ export interface SpaceSummary {
     id: string;
     displayName: string;
     role: 'creator' | 'partner';
+    timezone?: string;
     joinedAt: string;
   }>;
   createdAt: string;
+}
+
+export interface SpaceInvitePreview {
+  inviteCode: string;
+  spaceName: string;
+  creatorName: string;
+  memberCount: number;
+  isFull: boolean;
 }
 
 export interface MomentItem {

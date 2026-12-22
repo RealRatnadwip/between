@@ -1,5 +1,6 @@
 import type {
   MomentKind,
+  SpaceInvitePreview,
   SpaceOverviewPayload,
   SpaceSummary,
   UserSummary,
@@ -46,15 +47,21 @@ export const api = {
     );
   },
 
-  signup(payload: { email: string; displayName: string; password: string; timezone?: string }) {
-    return requestJson<{ user: UserSummary }>('/auth/signup', {
+  signup(payload: {
+    email: string;
+    displayName: string;
+    password: string;
+    timezone?: string;
+    inviteCode?: string;
+  }) {
+    return requestJson<{ user: UserSummary; joinedSpace?: boolean }>('/auth/signup', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
   },
 
-  login(payload: { email: string; password: string }) {
-    return requestJson<{ user: UserSummary }>('/auth/login', {
+  login(payload: { email: string; password: string; inviteCode?: string }) {
+    return requestJson<{ user: UserSummary; joinedSpace?: boolean }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -68,6 +75,12 @@ export const api = {
     return requestJson<{ user: UserSummary; space: SpaceSummary | null }>('/auth/me');
   },
 
+  previewInvite(code: string) {
+    return requestJson<{ invite: SpaceInvitePreview }>(
+      `/spaces/invite/${encodeURIComponent(code)}`
+    );
+  },
+
   getOverview() {
     return requestJson<SpaceOverviewPayload>('/space/overview');
   },
@@ -75,6 +88,13 @@ export const api = {
   createSpace(name: string) {
     return requestJson<SpaceOverviewPayload>('/spaces', {
       method: 'POST',
+      body: JSON.stringify({ name }),
+    });
+  },
+
+  renameSpace(name: string) {
+    return requestJson<SpaceOverviewPayload>('/spaces', {
+      method: 'PATCH',
       body: JSON.stringify({ name }),
     });
   },

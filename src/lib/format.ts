@@ -62,3 +62,44 @@ export function isSafeExternalUrl(raw?: string | null): boolean {
 export function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+export function formatLocalTimeForZone(timezone?: string): string {
+  try {
+    return new Date().toLocaleTimeString(undefined, {
+      timeZone: timezone || undefined,
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).toLowerCase();
+  } catch {
+    return new Date().toLocaleTimeString(undefined, {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).toLowerCase();
+  }
+}
+
+export function getShortCityFromTimezone(timezone?: string): string {
+  if (!timezone) return 'here';
+  const parts = timezone.split('/');
+  const city = parts[parts.length - 1] || timezone;
+  return city.replace(/_/g, ' ').toLowerCase();
+}
+
+export function getDayPeriodForZone(timezone?: string): string {
+  try {
+    const hourStr = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone || undefined,
+      hour: 'numeric',
+      hour12: false,
+    }).format(new Date());
+    const hour = Number(hourStr);
+    if (hour >= 5 && hour < 12) return 'morning';
+    if (hour >= 12 && hour < 17) return 'afternoon';
+    if (hour >= 17 && hour < 21) return 'evening';
+    return 'late night';
+  } catch {
+    return 'today';
+  }
+}
