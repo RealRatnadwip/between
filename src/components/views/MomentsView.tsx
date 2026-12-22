@@ -4,10 +4,10 @@ import { MomentCard } from '@/components/MomentCard';
 import type { MomentItem, MomentKind, UserSummary } from '@/types/between';
 
 const SAMPLE_PLATES = [
-  { label: 'sky window', url: '/images/sky-window.svg' },
-  { label: 'tea & notebook', url: '/images/tea-window.svg' },
-  { label: 'bookstore dog', url: '/images/bookstore-corner.svg' },
-  { label: 'two mugs', url: '/images/two-mugs.svg' },
+  { label: 'sky window', url: '/images/sky-window.jpg' },
+  { label: 'tea & notebook', url: '/images/tea-window.jpg' },
+  { label: 'bookstore dog', url: '/images/bookstore-corner.jpg' },
+  { label: 'two mugs', url: '/images/two-mugs.jpg' },
 ];
 
 interface MomentsViewProps {
@@ -89,18 +89,18 @@ export function MomentsView({
 
   return (
     <div className="space-y-9 animate-settle">
-      <header className="pb-6 border-b border-line">
-        <p className="stamp-label text-sage mb-2">parallel presence</p>
-        <h1 className="editorial-heading text-[38px] sm:text-[48px] text-ink lowercase">
-          shared moments
+      <header className="text-center space-y-2">
+        <p className="font-serif italic text-[19px] text-sage">moments, not messages</p>
+        <h1 className="editorial-heading text-[40px] sm:text-[50px] text-ink lowercase">
+          leave a little something
         </h1>
-        <p className="mt-2 text-sm text-ink-soft max-w-xl leading-relaxed">
-          not a chat thread. just a quiet table where you both leave pieces of an ordinary day.
+        <p className="text-sm text-ink-soft max-w-md mx-auto leading-relaxed">
+          not a chat thread. just a quiet table where you both set down small pieces of your day.
         </p>
       </header>
 
       {/* Quiet composer */}
-      <form onSubmit={handleSubmit} className="paper-card p-5 sm:p-6 space-y-4">
+      <form onSubmit={handleSubmit} className="tracing-sheet p-5 sm:p-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             {(
@@ -117,10 +117,10 @@ export function MomentsView({
                   key={id}
                   type="button"
                   onClick={() => setKind(id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-ink text-paper border-ink'
-                      : 'bg-paper text-ink-soft border-line-strong hover:text-ink'
+                      ? 'bg-terracotta text-paper border-terracotta'
+                      : 'bg-paper text-ink-soft border-line hover:text-ink'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 stroke-[1.5]" />
@@ -146,21 +146,21 @@ export function MomentsView({
               ? 'what was happening when you took this...'
               : 'what did your afternoon look like?'
           }
-          className="w-full p-3.5 bg-paper border border-line-strong text-[15px] text-ink placeholder:text-ink-faint focus:border-terracotta outline-none resize-y leading-relaxed"
+          className="field-quiet resize-y leading-relaxed"
         />
 
         {kind === 'photo' && (
-          <div className="space-y-3 p-3.5 bg-paper-soft/65 border border-line">
-            <label className="block stamp-label" htmlFor="moment-photo-url">
-              photo link (https url) or pick a sample film plate
+          <div className="space-y-3 p-4 rounded-2xl bg-paper-soft/55 border border-line">
+            <label className="block text-xs text-ink-muted" htmlFor="moment-photo-url">
+              photo link (https url) or pick a film photo
             </label>
             <input
               id="moment-photo-url"
               type="text"
               value={mediaUrl}
               onChange={(e) => setMediaUrl(e.target.value)}
-              placeholder="https://... or choose a plate below"
-              className="w-full px-3 py-2 text-xs bg-paper-warm border border-line-strong outline-none focus:border-terracotta"
+              placeholder="https://... or choose below"
+              className="field-quiet !py-2 !text-xs"
             />
             <div className="flex flex-wrap gap-2">
               {SAMPLE_PLATES.map((plate) => (
@@ -168,10 +168,10 @@ export function MomentsView({
                   key={plate.url}
                   type="button"
                   onClick={() => setMediaUrl(plate.url)}
-                  className={`px-2.5 py-1 text-[11px] border cursor-pointer transition-colors ${
+                  className={`px-3 py-1 rounded-full text-[11px] border cursor-pointer transition-colors ${
                     mediaUrl === plate.url
                       ? 'border-terracotta bg-terracotta-wash text-terracotta'
-                      : 'border-line-strong bg-paper-warm text-ink-soft hover:text-ink'
+                      : 'border-line bg-paper-warm text-ink-soft hover:text-ink'
                   }`}
                 >
                   {plate.label}
@@ -225,7 +225,7 @@ export function MomentsView({
           <button
             type="submit"
             disabled={submitting}
-            className="bg-ink text-paper px-5 py-2 text-xs font-medium hover:bg-terracotta transition-colors cursor-pointer disabled:opacity-60"
+            className="btn-warm !py-2 !px-5 !text-xs"
           >
             {submitting ? 'leaving...' : 'leave this moment'}
           </button>

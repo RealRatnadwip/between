@@ -14,17 +14,17 @@ export function MemoriesView({ memories }: MemoriesViewProps) {
 
   return (
     <div className="space-y-8 animate-settle">
-      <header className="pb-6 border-b border-line">
-        <p className="stamp-label text-sage mb-2">memory lane</p>
-        <h1 className="editorial-heading text-[38px] sm:text-[48px] text-ink lowercase">
+      <header className="text-center space-y-2">
+        <p className="font-serif italic text-[19px] text-sage">memory lane</p>
+        <h1 className="editorial-heading text-[40px] sm:text-[50px] text-ink lowercase">
           some things are worth <span className="italic text-sage">keeping.</span>
         </h1>
-        <p className="mt-2 text-sm text-ink-soft max-w-xl leading-relaxed">
-          a chronological diary of saved moments, revealed Same Moment pairs, and opened letters.
+        <p className="text-sm text-ink-soft max-w-md mx-auto leading-relaxed">
+          a quiet diary of saved moments, revealed Same Moment pairs, and kept days.
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
         {(
           [
             { id: 'all', label: `all (${memories.length})` },
@@ -37,9 +37,9 @@ export function MemoriesView({ memories }: MemoriesViewProps) {
             key={tab.id}
             type="button"
             onClick={() => setFilter(tab.id)}
-            className={`px-3 py-1.5 text-xs border transition-colors cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-full text-xs border transition-colors cursor-pointer ${
               filter === tab.id
-                ? 'border-ink bg-paper-soft text-ink font-medium'
+                ? 'border-sage/35 bg-sage-wash text-ink font-medium'
                 : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >

@@ -68,28 +68,27 @@ export function CapsulesView({
 
   return (
     <div className="space-y-8 animate-settle">
-      <header className="pb-6 border-b border-line flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="stamp-label text-terracotta mb-2 inline-flex items-center gap-1.5">
-            <Hourglass className="w-3.5 h-3.5" />
-            time capsules
-          </p>
-          <h1 className="editorial-heading text-[38px] sm:text-[48px] text-ink lowercase">
-            open when the time feels <span className="italic text-terracotta">right.</span>
-          </h1>
-          <p className="mt-2 text-sm text-ink-soft max-w-xl leading-relaxed">
-            seal a letter for a future date. contents stay strictly locked until the opening day
-            arrives.
-          </p>
+      <header className="text-center space-y-2">
+        <p className="font-serif italic text-[19px] text-terracotta inline-flex items-center gap-1.5">
+          <Hourglass className="w-3.5 h-3.5" />
+          time capsules
+        </p>
+        <h1 className="editorial-heading text-[40px] sm:text-[50px] text-ink lowercase">
+          open when the time feels <span className="italic text-terracotta">right.</span>
+        </h1>
+        <p className="text-sm text-ink-soft max-w-md mx-auto leading-relaxed">
+          seal a letter for a future date. contents stay locked until the day arrives.
+        </p>
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setShowForm((v) => !v)}
+            className="btn-warm !py-2 !px-4 !text-xs"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            seal a letter
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-1.5 bg-ink text-paper px-4 py-2 text-xs font-medium hover:bg-terracotta transition-colors cursor-pointer self-start sm:self-end shrink-0"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          seal a capsule
-        </button>
       </header>
 
       {showForm && (
@@ -156,7 +155,7 @@ export function CapsulesView({
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex items-center gap-1.5 bg-ink text-paper px-5 py-2 text-xs font-medium hover:bg-terracotta transition-colors cursor-pointer disabled:opacity-60"
+              className="btn-warm !py-2 !px-5 !text-xs"
             >
               <Lock className="w-3.5 h-3.5" />
               <span>{busy ? 'sealing...' : 'seal capsule'}</span>
@@ -184,12 +183,12 @@ export function CapsulesView({
             return (
               <article
                 key={cap.id}
-                className={`p-6 border flex flex-col justify-between gap-5 ${
+                className={`p-6 rounded-2xl border flex flex-col justify-between gap-5 ${
                   isOpened
                     ? 'paper-card'
                     : cap.canOpen
-                    ? 'bg-[#f8f3ea] border-terracotta/55 shadow-xs'
-                    : 'bg-paper-soft/75 border-dashed border-line-strong'
+                    ? 'letter-sheet border-terracotta/45'
+                    : 'bg-paper-soft/65 border-dashed border-line-strong'
                 }`}
               >
                 <div className="space-y-3">
@@ -249,7 +248,7 @@ export function CapsulesView({
                     type="button"
                     disabled={openingId === cap.id}
                     onClick={() => handleOpen(cap.id)}
-                    className="self-start inline-flex items-center gap-1.5 bg-terracotta text-paper px-4 py-2 text-xs font-medium hover:bg-ink transition-colors cursor-pointer disabled:opacity-60"
+                    className="self-start btn-warm !py-2 !px-4 !text-xs"
                   >
                     <MailOpen className="w-3.5 h-3.5" />
                     <span>{openingId === cap.id ? 'opening...' : 'open capsule'}</span>

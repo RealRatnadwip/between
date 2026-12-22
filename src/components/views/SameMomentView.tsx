@@ -107,28 +107,28 @@ export function SameMomentView({
 
   return (
     <div className="space-y-8 animate-settle">
-      <header className="pb-6 border-b border-line flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="stamp-label text-terracotta mb-2 inline-flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5" />
-            same moment
-          </p>
-          <h1 className="editorial-heading text-[38px] sm:text-[48px] text-ink lowercase">
-            answer apart. reveal <span className="italic text-terracotta">together.</span>
-          </h1>
-          <p className="mt-2 text-sm text-ink-soft max-w-xl leading-relaxed">
-            both of you write independently to the same quiet prompt. neither answer appears until
-            both are sealed.
-          </p>
+      <header className="text-center space-y-2">
+        <p className="font-serif italic text-[19px] text-terracotta inline-flex items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5" />
+          same moment
+        </p>
+        <h1 className="editorial-heading text-[40px] sm:text-[50px] text-ink lowercase">
+          answer apart. reveal <span className="italic text-terracotta">together.</span>
+        </h1>
+        <p className="text-sm text-ink-soft max-w-md mx-auto leading-relaxed">
+          both of you answer the same quiet question. neither reply appears until both are tucked
+          inside.
+        </p>
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setShowNewPrompt((v) => !v)}
+            className="btn-soft !py-1.5 !px-4 !text-xs"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            choose another prompt
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowNewPrompt((v) => !v)}
-          className="inline-flex items-center gap-1.5 border border-line-strong bg-paper-warm px-3.5 py-2 text-xs text-ink hover:border-terracotta transition-colors cursor-pointer self-start sm:self-end shrink-0"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          new prompt
-        </button>
       </header>
 
       {/* Pick or write a new prompt */}
@@ -162,7 +162,7 @@ export function SameMomentView({
               type="button"
               disabled={busy || customPrompt.trim().length < 3}
               onClick={() => handleStartPrompt(undefined, customPrompt.trim())}
-              className="bg-ink text-paper px-4 py-2 text-xs font-medium hover:bg-terracotta transition-colors cursor-pointer disabled:opacity-50"
+              className="btn-warm !py-2 !px-4 !text-xs"
             >
               start prompt
             </button>
@@ -210,7 +210,7 @@ export function SameMomentView({
                       partner.id === 'demo-sam' ? 'demo-sam' : 'demo-alex'
                     )
                   }
-                  className="bg-ink text-paper px-3 py-1.5 text-[11px] font-medium hover:bg-terracotta transition-colors cursor-pointer shrink-0"
+                  className="btn-warm !py-1.5 !px-3 !text-[11px] shrink-0"
                 >
                   switch to {partner.displayName.toLowerCase()} →
                 </button>
@@ -221,7 +221,7 @@ export function SameMomentView({
           {/* Side-by-side response panels */}
           <div className="grid md:grid-cols-2 gap-5">
             {/* Viewing partner panel */}
-            <div className="p-5 border border-sage/35 bg-paper-warm space-y-3">
+            <div className="p-5 sm:p-6 rounded-2xl border border-sage/30 bg-paper-warm space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="stamp-label text-sage">
                   {user.displayName.toLowerCase()} (you)
@@ -259,7 +259,7 @@ export function SameMomentView({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="inline-flex items-center gap-1.5 bg-ink text-paper px-4 py-2 text-xs font-medium hover:bg-terracotta transition-colors cursor-pointer disabled:opacity-60"
+                    className="btn-warm !py-2 !px-4 !text-xs"
                   >
                     <Lock className="w-3.5 h-3.5" />
                     <span>{busy ? 'sealing...' : 'seal my answer'}</span>
@@ -270,10 +270,10 @@ export function SameMomentView({
 
             {/* Other partner panel — NEVER reveals text before status === 'revealed' */}
             <div
-              className={`p-5 border space-y-3 ${
+              className={`p-5 sm:p-6 rounded-2xl border space-y-3 ${
                 activeSession.status === 'revealed'
-                  ? 'border-terracotta/40 bg-paper-warm'
-                  : 'border-dashed border-line-strong bg-paper-soft/65'
+                  ? 'border-terracotta/35 bg-paper-warm'
+                  : 'border-dashed border-line-strong bg-paper-soft/55'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -336,10 +336,10 @@ export function SameMomentView({
                 type="button"
                 disabled={busy}
                 onClick={handleRevealClick}
-                className="inline-flex items-center gap-2 bg-terracotta text-paper px-5 py-2.5 text-sm font-medium hover:bg-ink transition-colors cursor-pointer disabled:opacity-60"
+                className="btn-warm"
               >
                 <Eye className="w-4 h-4" />
-                <span>{busy ? 'revealing...' : 'reveal both answers'}</span>
+                <span>{busy ? 'opening...' : 'reveal both answers'}</span>
               </button>
             )}
 
@@ -348,10 +348,10 @@ export function SameMomentView({
                 type="button"
                 disabled={busy || activeSession.savedAsMemory}
                 onClick={handleSaveMemoryClick}
-                className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium border transition-colors cursor-pointer disabled:cursor-default ${
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium border transition-colors cursor-pointer disabled:cursor-default ${
                   activeSession.savedAsMemory
-                    ? 'border-sage/40 bg-sage-wash text-sage'
-                    : 'border-ink bg-ink text-paper hover:bg-terracotta hover:border-terracotta'
+                    ? 'border-sage/35 bg-sage-wash text-sage'
+                    : 'border-terracotta bg-terracotta text-paper hover:bg-[#985543]'
                 }`}
               >
                 {activeSession.savedAsMemory ? (

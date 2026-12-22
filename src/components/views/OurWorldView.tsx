@@ -77,24 +77,21 @@ export function OurWorldView({
 
   return (
     <div className="space-y-8 animate-settle">
-      <header className="pb-6 border-b border-line flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="stamp-label text-sage mb-2">our little world</p>
-          <h1 className="editorial-heading text-[38px] sm:text-[48px] text-ink lowercase">
-            a shelf of small <span className="italic text-sage">keepsakes.</span>
-          </h1>
-          <p className="mt-2 text-sm text-ink-soft max-w-xl leading-relaxed">
-            each object remembers something you share — an inside joke, a favorite mug, a song
-            from a rainy afternoon.
-          </p>
-        </div>
+      <header className="text-center space-y-2 relative">
+        <p className="font-serif italic text-[19px] text-sage">our little world</p>
+        <h1 className="editorial-heading text-[40px] sm:text-[50px] text-ink lowercase">
+          a shelf of small <span className="italic text-sage">keepsakes.</span>
+        </h1>
+        <p className="text-sm text-ink-soft max-w-md mx-auto leading-relaxed">
+          every object holds a tiny piece of you two — an inside joke, a favorite mug, a song.
+        </p>
         <button
           type="button"
           onClick={() => setShowAdd((v) => !v)}
-          className="inline-flex items-center gap-1.5 border border-line-strong bg-paper-warm px-3.5 py-2 text-xs text-ink hover:border-terracotta transition-colors cursor-pointer self-start sm:self-end shrink-0"
+          className="btn-soft !py-1.5 !px-4 !text-xs mt-2"
         >
           <Plus className="w-3.5 h-3.5" />
-          place an object
+          place a keepsake
         </button>
       </header>
 
@@ -160,7 +157,7 @@ export function OurWorldView({
             <button
               type="submit"
               disabled={busy}
-              className="bg-ink text-paper px-4 py-2 text-xs font-medium hover:bg-terracotta transition-colors cursor-pointer"
+              className="btn-warm !py-2 !px-4 !text-xs"
             >
               {busy ? 'placing...' : 'add to shelf'}
             </button>
@@ -172,7 +169,7 @@ export function OurWorldView({
       <div className="photo-print">
         <div className="aspect-[16/6] overflow-hidden bg-paper-soft border border-line/60">
           <img
-            src="/images/two-mugs.svg"
+            src="/images/two-mugs.jpg"
             alt="Two ceramic mugs and a folded postcard on a pale wooden windowsill"
             className="w-full h-full object-cover"
           />
@@ -193,10 +190,10 @@ export function OurWorldView({
                 key={obj.id}
                 type="button"
                 onClick={() => setSelectedId(obj.id)}
-                className={`p-5 border text-center flex flex-col items-center gap-3 transition-all cursor-pointer ${
+                className={`p-5 rounded-2xl border text-center flex flex-col items-center gap-3 transition-all cursor-pointer ${
                   active
-                    ? 'border-terracotta bg-paper-warm shadow-sm -translate-y-0.5'
-                    : 'border-line bg-paper-warm/70 hover:border-line-strong hover:-translate-y-0.5'
+                    ? 'border-terracotta/55 bg-paper-warm shadow-sm -translate-y-0.5'
+                    : 'border-line/75 bg-paper-warm/70 hover:border-line-strong hover:-translate-y-0.5'
                 }`}
               >
                 <KeepsakeIllustration objectKey={obj.objectKey} className="w-16 h-16" />

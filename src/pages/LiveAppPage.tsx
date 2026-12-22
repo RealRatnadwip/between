@@ -77,17 +77,11 @@ export function LiveAppPage() {
           {dbError || 'Configure DATABASE_URL in your environment, or explore the complete demo space.'}
         </p>
         <div className="mt-7 flex flex-wrap gap-3 justify-center">
-          <Link
-            to="/app/demo"
-            className="bg-ink text-paper px-5 py-2.5 text-sm hover:bg-terracotta transition-colors"
-          >
-            open sample demo
+          <Link to="/app/demo" className="btn-warm">
+            open sample room
           </Link>
-          <Link
-            to="/landing"
-            className="border border-line-strong bg-paper-warm px-5 py-2.5 text-sm text-ink-soft hover:text-ink"
-          >
-            back to landing
+          <Link to="/landing" className="btn-soft">
+            back to story
           </Link>
         </div>
       </div>
@@ -130,7 +124,7 @@ export function LiveAppPage() {
   // Space onboarding for newly registered user without a space
   if (!overview.space) {
     return (
-      <div className="min-h-dvh bg-paper flex flex-col">
+      <div className="min-h-dvh flex flex-col">
         <header className="px-6 h-16 flex items-center justify-between max-w-4xl mx-auto w-full">
           <BrandMark />
           <button
@@ -142,57 +136,60 @@ export function LiveAppPage() {
           </button>
         </header>
         <main className="flex-1 flex items-center justify-center px-5 py-10">
-          <div className="w-full max-w-2xl space-y-6 animate-settle">
-            <div className="text-center">
-              <p className="stamp-label text-sage mb-2">welcome, {overview.user.displayName.toLowerCase()}</p>
-              <h1 className="editorial-heading text-[40px] sm:text-[50px] text-ink lowercase">
-                open your shared space.
+          <div className="w-full max-w-2xl space-y-7 animate-settle">
+            <div className="text-center space-y-2">
+              <p className="font-serif italic text-[20px] text-sage">
+                welcome home, {overview.user.displayName.toLowerCase()}
+              </p>
+              <h1 className="editorial-heading text-[42px] sm:text-[52px] text-ink lowercase">
+                open your room for two.
               </h1>
-              <p className="mt-2 text-sm text-ink-soft">
-                create a new private room for two, or enter your partner&apos;s invite code.
+              <p className="text-sm text-ink-soft max-w-md mx-auto leading-relaxed">
+                start a new quiet room and share the link, or paste the invite code your partner
+                sent you.
               </p>
             </div>
 
             {onboardingError && (
-              <p role="alert" className="text-xs text-terracotta text-center bg-terracotta-wash/60 border border-terracotta/30 p-3">
+              <p role="alert" className="text-xs text-terracotta text-center bg-terracotta-wash/65 rounded-2xl p-3">
                 {onboardingError}
               </p>
             )}
 
             <div className="grid sm:grid-cols-2 gap-5">
-              <form onSubmit={handleCreateSpace} className="paper-card p-6 space-y-4">
-                <p className="stamp-label text-terracotta">start a new space</p>
+              <form onSubmit={handleCreateSpace} className="tracing-sheet p-6 sm:p-7 space-y-4">
+                <p className="font-serif italic text-[19px] text-terracotta">start a new room</p>
                 <input
                   type="text"
                   maxLength={80}
                   value={spaceName}
                   onChange={(e) => setSpaceName(e.target.value)}
-                  placeholder="name your space"
-                  className="w-full px-3 py-2.5 text-sm bg-paper border border-line-strong outline-none focus:border-terracotta"
+                  placeholder="our little space"
+                  className="field-quiet"
                 />
                 <button
                   type="submit"
                   disabled={onboardingBusy}
-                  className="w-full bg-ink text-paper py-2.5 text-xs font-medium hover:bg-terracotta transition-colors cursor-pointer"
+                  className="btn-warm w-full"
                 >
-                  create space
+                  open our room
                 </button>
               </form>
 
-              <form onSubmit={handleJoinSpace} className="paper-card p-6 space-y-4">
-                <p className="stamp-label text-sage">join your partner</p>
+              <form onSubmit={handleJoinSpace} className="paper-card p-6 sm:p-7 space-y-4">
+                <p className="font-serif italic text-[19px] text-sage">step into theirs</p>
                 <input
                   type="text"
                   maxLength={24}
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
                   placeholder="ABCD-EFGH"
-                  className="w-full px-3 py-2.5 text-sm font-mono uppercase tracking-wider bg-paper border border-line-strong outline-none focus:border-terracotta"
+                  className="field-quiet font-mono uppercase tracking-wider"
                 />
                 <button
                   type="submit"
                   disabled={onboardingBusy || !inviteCode.trim()}
-                  className="w-full border border-ink text-ink py-2.5 text-xs font-medium hover:bg-ink hover:text-paper transition-colors cursor-pointer disabled:opacity-50"
+                  className="btn-soft w-full"
                 >
                   join with code
                 </button>
@@ -304,7 +301,12 @@ export function LiveAppPage() {
         <Route
           path="settings"
           element={
-            <SettingsView user={overview.user} space={overview.space} onLogout={handleLogout} />
+            <SettingsView
+              user={overview.user}
+              space={overview.space}
+              onSpaceUpdated={load}
+              onLogout={handleLogout}
+            />
           }
         />
         <Route path="*" element={<Navigate to="/app" replace />} />
