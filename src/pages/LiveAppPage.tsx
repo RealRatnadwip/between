@@ -27,6 +27,9 @@ export function LiveAppPage() {
   const [inviteCode, setInviteCode] = useState('');
   const [onboardingError, setOnboardingError] = useState<string | null>(null);
   const [onboardingBusy, setOnboardingBusy] = useState(false);
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -142,6 +145,23 @@ export function LiveAppPage() {
     }
   }
 
+  async function handleDeleteAccount(e: FormEvent) {
+    e.preventDefault();
+    if (!deletePassword) {
+      setOnboardingError('Enter your password to delete your account.');
+      return;
+    }
+    setOnboardingError(null);
+    setDeletingAccount(true);
+    try {
+      await api.deleteAccount(deletePassword);
+      navigate('/landing', { replace: true });
+    } catch (err) {
+      setOnboardingError(err instanceof Error ? err.message : 'Could not delete your account.');
+      setDeletingAccount(false);
+    }
+  }
+
   // Space onboarding for newly registered user without a space
   if (!overview.space) {
     return (
@@ -215,6 +235,58 @@ export function LiveAppPage() {
                   join with code
                 </button>
               </form>
+            </div>
+
+            <div className="pt-4 border-t border-line text-center space-y-3">
+              {!confirmDeleteAccount ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDeleteAccount(true);
+                    setOnboardingError(null);
+                  }}
+                  className="text-xs text-ink-faint hover:text-rust underline underline-offset-4 cursor-pointer"
+                >
+                  Delete account
+                </button>
+              ) : (
+                <form
+                  onSubmit={handleDeleteAccount}
+                  className="max-w-xs mx-auto space-y-2.5 text-left"
+                >
+                  <label htmlFor="onboard-delete-pw" className="block text-xs text-ink-muted">
+                    Confirm password to permanently delete {overview.user.email || 'your account'}
+                  </label>
+                  <input
+                    id="onboard-delete-pw"
+                    type="password"
+                    autoComplete="current-password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    placeholder="Your password"
+                    className="field-quiet !py-2 !text-sm"
+                  />
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="submit"
+                      disabled={deletingAccount}
+                      className="bg-rust text-paper text-xs px-4 py-1.5 rounded-[3px] hover:bg-ink transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {deletingAccount ? 'Deleting...' : 'Delete account'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmDeleteAccount(false);
+                        setDeletePassword('');
+                      }}
+                      className="text-xs text-ink-muted hover:text-ink cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
         </main>
