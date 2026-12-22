@@ -10,7 +10,6 @@ import {
   X,
 } from 'lucide-react';
 import { UniosBird } from '@/components/UniosBird';
-import { UniosFrameHop } from '@/components/UniosFrameHop';
 import { uniosAudio } from '@/lib/uniosAudio';
 import type { CoachPreferences, CoachingTone, MemoryMode } from '@/types/between';
 
@@ -271,18 +270,14 @@ export function UniosStoryScene({
           {step === 1 && (
             <>
               <div
-                className="mx-auto w-full max-w-xs py-4 sm:py-5 px-6 border rounded-xl flex flex-col items-center gap-1 transition-colors duration-500"
+                className="mx-auto w-full max-w-xs py-6 sm:py-8 px-6 border rounded-xl flex flex-col items-center gap-2 transition-colors duration-500"
                 style={{
                   backgroundColor: theme.surface,
                   borderColor: theme.border,
                   color: theme.accent,
                 }}
               >
-                {prefs.coachingTone === 'warm' ? (
-                  <UniosFrameHop size={168} />
-                ) : (
-                  <UniosBird size={116} variant="hop" tone={prefs.coachingTone} />
-                )}
+                <UniosBird size={142} variant="hop" tone={prefs.coachingTone} />
                 <span className="text-[11px] font-mono text-ink-faint">
                   wearing: {theme.outfit}
                 </span>
