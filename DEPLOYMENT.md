@@ -1,0 +1,181 @@
+# BETWEEN — Deployment Guide
+
+This guide takes a clean environment through deploying BETWEEN to **Netlify** with **Neon PostgreSQL** and connecting the custom domain **`between.745482.xyz`**.
+
+> **Status note:** Repository configuration (`netlify.toml`, `db/migrations/001_initial_schema.sql`, `scripts/migrate.mjs`, `.env.example`) is complete locally. Creating the Neon project, provisioning Netlify environment variables, deploying the site, and updating DNS records for `between.745482.xyz` are manual steps that have **not** been executed from this local workspace.
+
+---
+
+## 1. Prerequisites
+
+- Node.js 20+ (developed with Node 24) and npm
+- A Git repository host (GitHub/GitLab/Bitbucket) — remember to review before pushing
+- A [Neon](https://neon.tech) account (free tier works for the hackathon)
+- A [Netlify](https://www.netlify.com) account
+- DNS management access for **`745482.xyz`** (e.g., Cloudflare or your registrar)
+
+---
+
+## 2. Create & Configure Neon PostgreSQL
+
+1. Log in to Neon and click **New Project**.
+2. Name it `between-production`, choose a region close to your Netlify Functions region (e.g., `us-east-1` / AWS US East), and select PostgreSQL 16+.
+3. In the Neon dashboard, open **Connection Details** and copy the **pooled** connection string. It looks like:
+
+```text
+postgresql://<USER>:<PASSWORD>@<EP-HOST>.aws.neon.tech/neondb?sslmode=require
+```
+
+4. Keep this value private. Never commit it to Git or prefix it with `VITE_`.
+
+---
+
+## 3. Apply Database Migrations
+
+From your local terminal (with Node installed):
+
+```bash
+npm install
+cp .env.example .env
+```
+
+Edit `.env` and set `DATABASE_URL` to your Neon connection string, then run:
+
+```bash
+npm run db:migrate
+```
+
+Expected output:
+
+```text
+Applying 1 migration file(s) to Neon PostgreSQL...
+→ 001_initial_schema.sql (...)
+Migrations applied cleanly.
+```
+
+You can verify tables in the Neon SQL Editor:
+
+```sql
+SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name;
+SELECT count(*) FROM same_moment_prompts;
+```
+
+You should see `users`, `sessions`, `spaces`, `space_members`, `moments`, `same_moment_prompts`, `same_moment_sessions`, `same_moment_responses`, `memories`, `capsules`, and `shared_objects`, plus 8 default prompts.
+
+---
+
+## 4. Verify Local Development & Production Build
+
+Run locally:
+
+```bash
+npm run dev
+```
+
+- Landing page: `http://localhost:5173/` and `http://localhost:5173/landing`
+- Demo space (works with or without `DATABASE_URL`): `http://localhost:5173/app/demo`
+- API health check: `http://localhost:5173/api/health`
+
+Verify TypeScript and production bundle:
+
+```bash
+npm run typecheck
+npm run build
+```
+
+This outputs static assets to `dist/` with no errors.
+
+---
+
+## 5. Configure Netlify
+
+1. Push your branch to your remote Git repository when you are ready.
+2. In Netlify, choose **Add new site → Import an existing project**.
+3. Select the `between` repository.
+4. Confirm the build settings (Netlify automatically reads `netlify.toml`):
+   - **Build command:** `npm run build`
+   - **Publish directory:** `dist`
+   - **Functions directory:** `netlify/functions`
+5. Ensure Node version is 20 or newer (Netlify → **Site configuration → Environment variables** or add `NODE_VERSION=22` if needed).
+
+### Redirects & SPA Routing
+
+`netlify.toml` already defines the correct redirect precedence:
+
+1. `/api/*` → `/.netlify/functions/api/:splat` (`status = 200`, `force = true`) — ensures API routes **never** fall through to `index.html`.
+2. `/landing` → `/index.html` (`status = 200`).
+3. `/*` → `/index.html` (`status = 200`) — allows direct loads of `/app`, `/app/demo`, `/app/demo/same-moment`, `/login`, `/signup`, etc.
+
+---
+
+## 6. Set Environment Variables in Netlify
+
+Go to **Site configuration → Environment variables** and add:
+
+| Variable | Value | Scope |
+| --- | --- | --- |
+| `DATABASE_URL` | Your Neon pooled connection string (`postgresql://...sslmode=require`) | Functions / Production |
+| `APP_URL` | `https://between.745482.xyz` | Runtime |
+| `NODE_ENV` | `production` | Functions |
+
+Do **not** set `VITE_DATABASE_URL` or expose any secret with a `VITE_` prefix.
+
+---
+
+## 7. Deploy & Smoke Test
+
+Trigger a deploy (or redeploy after setting env vars) in Netlify. Once live on your `*.netlify.app` URL:
+
+1. Visit `/api/health` — confirm JSON returns:
+   ```json
+   { "ok": true, "databaseConfigured": true, "demoAvailable": true }
+   ```
+   If you receive HTML instead of JSON, check the `/api/*` redirect rule in `netlify.toml`.
+2. Visit `/` and `/landing` directly.
+3. Visit `/app/demo/same-moment`, seal responses as Alex and Sam, reveal, and save to Memory Lane.
+4. Create two real accounts via `/signup`, create a space on the first account, copy its invite code from `/app/settings`, and join from the second account (in a private/incognito window).
+5. Verify Same Moment replies stay hidden until both real accounts seal and reveal.
+
+---
+
+## 8. Connect Custom Domain (`between.745482.xyz`)
+
+1. In Netlify, go to **Domain management → Add a domain**.
+2. Enter `between.745482.xyz` and confirm you own `745482.xyz`.
+3. In your DNS provider (e.g., Cloudflare) for `745482.xyz`, create the following record:
+
+| Type | Name | Target / Value | Proxy (Cloudflare) |
+| --- | --- | --- | --- |
+| `CNAME` | `between` | `<your-site-name>.netlify.app` | DNS only (grey cloud) while issuing TLS cert |
+
+4. Wait for DNS propagation (usually a few minutes to an hour). You can check with:
+
+```bash
+dig +short between.745482.xyz
+```
+
+5. In Netlify → **Domain management → HTTPS**, verify the Let's Encrypt certificate is provisioned and **Force HTTPS** is enabled.
+6. Confirm `https://between.745482.xyz/api/health` returns valid JSON and login cookies include `HttpOnly; SameSite=Lax; Secure`.
+
+> If using Cloudflare proxy (orange cloud) after certificate issuance, set SSL/TLS mode to **Full (strict)** to avoid redirect loops.
+
+---
+
+## 9. Troubleshooting
+
+| Symptom | Likely Cause | Fix |
+| --- | --- | --- |
+| `/api/health` returns HTML | SPA redirect intercepted API route | Verify `[[redirects]]` for `/api/*` is listed **first** with `force = true` in `netlify.toml` |
+| `503 DATABASE_UNCONFIGURED` | `DATABASE_URL` missing on Netlify | Add `DATABASE_URL` in Netlify Environment Variables and trigger a **new deploy** |
+| `401` after login in production | Cookie dropped over HTTP or missing `Secure` context | Access via `https://`, verify `APP_URL=https://between.745482.xyz` |
+| `relation "users" does not exist` | Migrations not applied | Run `npm run db:migrate` against the production `DATABASE_URL` |
+| Refreshing `/app/demo/same-moment` shows 404 | Missing SPA fallback | Ensure `/* -> /index.html` (`status = 200`) exists in `netlify.toml` |
+| Neon connection timeout | Suspended free-tier branch or wrong pooler URL | Copy the pooled connection string with `?sslmode=require` from Neon |
+
+---
+
+## 10. Updating, Redeploying & Rollback
+
+- **Code updates:** Merge to your deployment branch; Netlify rebuilds automatically.
+- **Schema changes:** Add a new sequentially numbered file under `db/migrations/` (e.g., `002_add_feature.sql`), never edit an already-applied migration, and run `npm run db:migrate` before or during deploy.
+- **Rollback:** In Netlify → **Deploys**, select the previous known-good deploy and click **Publish deploy**. Keep database migrations backward-compatible where possible so code rollbacks remain safe.
