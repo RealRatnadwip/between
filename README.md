@@ -60,6 +60,16 @@ Seeded entries are clearly marked `sample` so newly created demo items remain di
 
 Hackathon MVP — locally built and verified with a complete interactive demo (`/app/demo`), full Neon PostgreSQL schema, private Neon media storage, Spotify OAuth listening presence, server-side API handlers (`server/api.ts`), and Vercel deployment configuration (`vercel.json`). Live cloud database provisioning, Vercel project setup, Spotify credentials, and DNS configuration for `between.745482.xyz` are documented in `DEPLOYMENT.md`.
 
+## unios (Private AI Relationship Coach)
+
+Each user gets their own private **unios** side panel (bottom sheet on mobile) powered by the Gemini API (`@google/genai`, `gemini-4-hydrogen` + `gemini-3.5-flash-lite`).
+
+- **No conversations stored on the server:** Every Gemini request passes `store: false`. Browser chat history stays in `localStorage` per user until cleared with **new chat**.
+- **Allow save memory (default ON):** Users can toggle memory saving per chat, pick their coaching tone (`warm` / `balanced` / `direct`), inspect/delete saved notes, or wipe all memories in one click.
+- **Strictly private:** `coach_memories` and `coach_preferences` are keyed by `user_id` only — never shared with a partner.
+- **Optional room context:** Toggles let unios read recent shared Moments and *revealed* Same Moment pairs (never unrevealed replies or locked letters).
+- **Setup:** Set `GEMINI_API_KEY` on Vercel / `.env` and run `npm run db:migrate` to apply `db/migrations/005_unios_coach.sql`. Daily quota defaults to 100 messages/day per user.
+
 ## Further Documentation
 
 - [TECHNICAL.md](./TECHNICAL.md) — system architecture, database schema, API routes, auth, and security rules.
