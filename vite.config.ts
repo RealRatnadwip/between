@@ -1,13 +1,21 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-function netlifyApiDevPlugin(): Plugin {
+function netlifyApiDevPlugin(serverEnv: Record<string, string>): Plugin {
   return {
     name: 'between-api-dev-middleware',
     configureServer(server) {
+      // Populate server-side process.env from .env so API handlers see DATABASE_URL,
+      // Spotify credentials, etc. without exposing non-VITE_ variables to the browser.
+      for (const [key, value] of Object.entries(serverEnv)) {
+        if (!(key in process.env) && value !== undefined) {
+          process.env[key] = value;
+        }
+      }
+
       server.middlewares.use(async (req: IncomingMessage, res: ServerResponse, next) => {
         if (!req.url || !req.url.startsWith('/api/')) {
           return next();
@@ -76,15 +84,18 @@ function netlifyApiDevPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), netlifyApiDevPlugin()],
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
+export default defineConfig(({ mode }) => {
+  const serverEnv = loadEnv(mode, process.cwd(), '');
+  return {
+    plugins: [react(), tailwindcss(), netlifyApiDevPlugin(serverEnv)],
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, './src'),
+      },
     },
-  },
-  server: {
-    port: 5173,
-    strictPort: false,
-  },
+    server: {
+      port: 5173,
+      strictPort: false,
+    },
+  };
 });

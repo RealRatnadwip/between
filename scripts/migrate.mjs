@@ -74,7 +74,8 @@ async function run() {
     const statements = splitStatements(content);
     console.log(`→ ${file} (${statements.length} statements)`);
     for (const stmt of statements) {
-      await sql.query(stmt);
+      const tpl = Object.assign([stmt], { raw: [stmt] });
+      await sql(tpl);
     }
   }
   console.log('Migrations applied cleanly.');
