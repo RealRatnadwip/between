@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { Camera, Music2, StickyNote, Feather } from 'lucide-react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Camera, Music2, StickyNote, Feather, Upload, X } from 'lucide-react';
 import { MomentCard } from '@/components/MomentCard';
+import { api } from '@/lib/api';
+import { prepareImageForUpload } from '@/lib/imagePrep';
 import type { MomentItem, MomentKind, UserSummary } from '@/types/between';
 
 const SAMPLE_PLATES = [
@@ -42,8 +44,41 @@ export function MomentsView({
   const [songUrl, setSongUrl] = useState('');
   const [filter, setFilter] = useState<'all' | MomentKind>('all');
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadNote, setUploadNote] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  async function handleFileSelect(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setUploadNote(null);
+    setUploadingPhoto(true);
+    try {
+      const prepared = await prepareImageForUpload(file);
+      if (isDemo) {
+        // In demo mode keep preview strictly local (never hits Neon).
+        setMediaUrl(`data:${prepared.mimeType};base64,${prepared.dataBase64}`);
+        setUploadNote('added locally for this sample room.');
+      } else {
+        const uploaded = await api.uploadMedia({
+          dataBase64: prepared.dataBase64,
+          mimeType: prepared.mimeType,
+        });
+        setMediaUrl(uploaded.url);
+        const kb = Math.max(1, Math.round(uploaded.sizeBytes / 1024));
+        setUploadNote(`stored privately in Neon (${kb} KB).`);
+      }
+      URL.revokeObjectURL(prepared.previewUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'could not upload photo.');
+    } finally {
+      setUploadingPhoto(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  }
 
   const visible = filter === 'all' ? moments : moments.filter((m) => m.kind === filter);
 
@@ -68,6 +103,7 @@ export function MomentsView({
       setBody('');
       setMoodLabel('');
       setMediaUrl('');
+      setUploadNote(null);
       setSongTitle('');
       setSongArtist('');
       setSongUrl('');
@@ -149,39 +185,91 @@ export function MomentsView({
         />
 
         {kind === 'photo' && (
-          <div className="space-y-3 p-4 rounded-2xl bg-paper-soft/55 border border-line">
-            <label className="block text-xs text-ink-muted" htmlFor="moment-photo-url">
-              photo link (https url) or pick a film photo
-            </label>
-            <input
-              id="moment-photo-url"
-              type="text"
-              value={mediaUrl}
-              onChange={(e) => setMediaUrl(e.target.value)}
-              placeholder="https://... or choose below"
-              className="field-quiet !py-2 !text-xs"
-            />
-            <div className="flex flex-wrap gap-2">
-              {SAMPLE_PLATES.map((plate) => (
-                <button
-                  key={plate.url}
-                  type="button"
-                  onClick={() => setMediaUrl(plate.url)}
-                  className={`px-3 py-1 rounded-full text-[11px] border cursor-pointer transition-colors ${
-                    mediaUrl === plate.url
-                      ? 'border-terracotta bg-terracotta-wash text-terracotta'
-                      : 'border-line bg-paper-warm text-ink-soft hover:text-ink'
+          <div className="space-y-3 p-4 border border-line bg-paper-soft/45">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={handleFileSelect}
+                  className="sr-only"
+                  id="moment-photo-file"
+                />
+                <label
+                  htmlFor="moment-photo-file"
+                  className={`btn-soft !py-1.5 !px-3.5 !text-xs ${
+                    uploadingPhoto ? 'opacity-60 pointer-events-none' : ''
                   }`}
                 >
-                  {plate.label}
-                </button>
-              ))}
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploadingPhoto ? 'uploading...' : 'Upload photo'}</span>
+                </label>
+                <span className="text-xs text-ink-faint">
+                  {isDemo
+                    ? 'sample mode (stored in browser)'
+                    : 'resized & stored privately in Neon (max 2 MB)'}
+                </span>
+              </div>
+              {uploadNote && <span className="text-xs text-sage">{uploadNote}</span>}
             </div>
-            {!isDemo && (
-              <p className="text-[11px] text-ink-muted">
-                Tip: images are referenced by URL rather than stored inside PostgreSQL.
-              </p>
+
+            {mediaUrl && (
+              <div className="relative inline-block">
+                <img
+                  src={mediaUrl}
+                  alt="Selected preview"
+                  className="w-40 h-28 object-cover border border-line bg-paper-warm"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMediaUrl('');
+                    setUploadNote(null);
+                  }}
+                  aria-label="Remove photo"
+                  className="absolute -top-2 -right-2 w-6 h-6 bg-ink text-paper flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             )}
+
+            <div className="space-y-2 pt-1">
+              <label className="block text-[11px] text-ink-faint" htmlFor="moment-photo-url">
+                or paste an image URL / choose a sample film photo
+              </label>
+              <input
+                id="moment-photo-url"
+                type="text"
+                value={mediaUrl.startsWith('data:') ? '' : mediaUrl}
+                onChange={(e) => {
+                  setMediaUrl(e.target.value);
+                  setUploadNote(null);
+                }}
+                placeholder="https://..."
+                className="field-quiet !py-1.5 !text-xs"
+              />
+              <div className="flex flex-wrap gap-2">
+                {SAMPLE_PLATES.map((plate) => (
+                  <button
+                    key={plate.url}
+                    type="button"
+                    onClick={() => {
+                      setMediaUrl(plate.url);
+                      setUploadNote(null);
+                    }}
+                    className={`px-2.5 py-1 text-[11px] border cursor-pointer transition-colors ${
+                      mediaUrl === plate.url
+                        ? 'border-ink bg-paper-warm text-ink'
+                        : 'border-line bg-paper-warm/70 text-ink-soft hover:text-ink'
+                    }`}
+                  >
+                    {plate.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 

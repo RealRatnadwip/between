@@ -50,7 +50,7 @@ export function daysUntil(iso: string): number {
 
 export function isSafeExternalUrl(raw?: string | null): boolean {
   if (!raw) return false;
-  if (raw.startsWith('/images/')) return true;
+  if (raw.startsWith('/images/') || raw.startsWith('/api/media/')) return true;
   try {
     const parsed = new URL(raw);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';

@@ -41,7 +41,9 @@ export function cleanText(value: unknown, maxLength: number): string {
 export function validateOptionalUrl(value: unknown): string | null {
   if (typeof value !== 'string' || !value.trim()) return null;
   const trimmed = value.trim();
-  if (trimmed.startsWith('/images/')) return trimmed;
+  if (trimmed.startsWith('/images/') || trimmed.startsWith('/api/media/')) {
+    return trimmed;
+  }
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
