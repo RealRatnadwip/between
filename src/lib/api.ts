@@ -3,6 +3,7 @@ import type {
   CoachPreferences,
   CoachStatusPayload,
   CoachingTone,
+  MemoryMode,
   MomentKind,
   SpaceInvitePreview,
   SpaceOverviewPayload,
@@ -249,6 +250,7 @@ export const api = {
 
   coachUpdatePreferences(payload: {
     defaultSaveMemory?: boolean;
+    memoryMode?: MemoryMode;
     coachingTone?: CoachingTone;
     readMoments?: boolean;
     readSameMoment?: boolean;

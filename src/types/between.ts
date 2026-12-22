@@ -170,15 +170,18 @@ export interface SpotifyStatusPayload {
 }
 
 export type CoachingTone = 'warm' | 'balanced' | 'direct';
+export type MemoryMode = 'off' | 'standard' | 'infinity';
 
 export interface CoachPreferences {
   defaultSaveMemory: boolean;
+  memoryMode: MemoryMode;
   coachingTone: CoachingTone;
   readMoments: boolean;
   readSameMoment: boolean;
   walkthroughSeen: boolean;
   dailyTurnsUsed: number;
   dailyTurnsLimit: number;
+  compactedSummary?: string | null;
 }
 
 export interface CoachMemoryItem {

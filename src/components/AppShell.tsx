@@ -8,7 +8,8 @@ import {
   Compass,
   RotateCcw,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { UniosBird } from '@/components/UniosBird';
 import { UniosPanel } from '@/components/UniosPanel';
 import { getMemberLabel } from '@/lib/format';
 import type { SpaceSummary, UserSummary } from '@/types/between';
@@ -47,6 +48,23 @@ export function AppShell({
   const partnerLabel = partner ? getMemberLabel(partner) : '';
   const mobileNavItems = NAV_ITEMS.filter((i) => i.to !== '/same-moment');
   const [uniosOpen, setUniosOpen] = useState(false);
+  const [uniosHasUnreadIntro, setUniosHasUnreadIntro] = useState(() => {
+    try {
+      return window.localStorage.getItem(`between:unios:intro-seen:${user.id}`) !== '1';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      setUniosHasUnreadIntro(
+        window.localStorage.getItem(`between:unios:intro-seen:${user.id}`) !== '1'
+      );
+    } catch {
+      setUniosHasUnreadIntro(true);
+    }
+  }, [user.id]);
 
   return (
     <div className="min-h-dvh bg-paper text-ink flex flex-col">
@@ -135,11 +153,23 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setUniosOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-line bg-paper-warm text-ink-soft hover:text-ink hover:border-ink/40 rounded-[3px] transition-colors cursor-pointer"
-              aria-label="Open unios relationship coach"
+              className="unios-btn-tactile relative inline-flex items-center gap-1.5 px-2.5 py-1 border border-line bg-paper-warm text-ink-soft hover:text-ink hover:border-ink/40 rounded-[3px] cursor-pointer"
+              aria-label={
+                uniosHasUnreadIntro
+                  ? 'Open unios story and relationship coach'
+                  : 'Open unios relationship coach'
+              }
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-rust/80" />
+              <UniosBird size={16} variant={uniosHasUnreadIntro ? 'hop' : 'idle'} />
               <span>unios</span>
+              {uniosHasUnreadIntro && (
+                <span
+                  aria-label="New story"
+                  className="unios-alert-dot absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rust text-paper text-[10px] font-bold flex items-center justify-center shadow-sm"
+                >
+                  !
+                </span>
+              )}
             </button>
             {isDemo ? (
               <Link to="/signup" className="text-ink-muted hover:text-rust transition-colors">
@@ -192,6 +222,14 @@ export function AppShell({
         onClose={() => setUniosOpen(false)}
         user={user}
         isDemo={isDemo}
+        onIntroComplete={() => {
+          setUniosHasUnreadIntro(false);
+          try {
+            window.localStorage.setItem(`between:unios:intro-seen:${user.id}`, '1');
+          } catch {
+            // ignore
+          }
+        }}
       />
     </div>
   );
