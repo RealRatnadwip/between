@@ -1,7 +1,13 @@
+import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { neon } from '@neondatabase/serverless';
+
+// Prefer IPv4 DNS results so Node fetch avoids broken IPv6 routes on some networks.
+if (typeof dns.setDefaultResultOrder === 'function') {
+  dns.setDefaultResultOrder('ipv4first');
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -31,7 +37,20 @@ if (!databaseUrl) {
   process.exit(1);
 }
 
-const sql = neon(databaseUrl);
+// Remove channel_binding if present — Neon HTTP driver communicates over HTTPS directly.
+let normalizedUrl = databaseUrl;
+let hostForLog = 'unknown-host';
+try {
+  const parsed = new URL(databaseUrl);
+  hostForLog = parsed.hostname;
+  parsed.searchParams.delete('channel_binding');
+  normalizedUrl = parsed.toString();
+} catch {
+  console.error('Error: DATABASE_URL is not a valid URL.');
+  process.exit(1);
+}
+
+const sql = neon(normalizedUrl);
 const migrationsDir = path.join(rootDir, 'db', 'migrations');
 const files = fs
   .readdirSync(migrationsDir)
@@ -67,6 +86,8 @@ function splitStatements(sqlText) {
 }
 
 async function run() {
+  console.log(`Checking connection to ${hostForLog}...`);
+  await sql`SELECT 1`;
   console.log(`Applying ${files.length} migration file(s) to Neon PostgreSQL...`);
   for (const file of files) {
     const fullPath = path.join(migrationsDir, file);
@@ -74,14 +95,23 @@ async function run() {
     const statements = splitStatements(content);
     console.log(`→ ${file} (${statements.length} statements)`);
     for (const stmt of statements) {
-      const tpl = Object.assign([stmt], { raw: [stmt] });
-      await sql(tpl);
+      await sql(stmt);
     }
   }
   console.log('Migrations applied cleanly.');
 }
 
 run().catch((err) => {
+  const cause = err?.sourceError?.cause || err?.cause;
+  const code = cause?.code || err?.code || '';
   console.error('Migration failed:', err?.message || err);
+  if (code) {
+    console.error('Network cause code:', code);
+  }
+  if (cause?.message && cause.message !== err?.message) {
+    console.error('Cause detail:', cause.message);
+  }
+  console.error(`Target host: ${hostForLog}`);
+  console.error('Checks: confirm internet/DNS works, try copying the Neon URL without channel_binding, or paste db/migrations/*.sql directly into Neon SQL Editor.');
   process.exit(1);
 });
