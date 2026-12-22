@@ -462,126 +462,207 @@ label[for] {
   animation: unios-idle-wing 4.8s ease-in-out infinite;
 }
 
-/* HOP: anticipation crouch (bend legs) -> spring launch -> wing flap -> soft landing cushion */
+/* HOP: real sparrow double-hop (quick alert crouch -> snappy arc hop with tucked feet -> crisp landing -> pause & look) */
+@keyframes unios-hop-root {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  10% {
+    transform: translateX(0px);
+  }
+  26% {
+    transform: translateX(6px);
+  }
+  34% {
+    transform: translateX(6px);
+  }
+  50% {
+    transform: translateX(0px);
+  }
+  62% {
+    transform: translateX(-4px);
+  }
+  76% {
+    transform: translateX(0px);
+  }
+}
+
 @keyframes unios-hop-body {
-  0% {
-    transform: translateY(0px) rotate(0deg) scale(1, 1);
+  /* Ready alert posture */
+  0%, 6% {
+    transform: translateY(0px) rotate(0deg);
   }
-  14% {
-    transform: translateY(4.5px) rotate(4deg) scale(1.04, 0.92);
+  /* Quick crouch forward (real bird dips chest toward knees before springing) */
+  12% {
+    transform: translateY(3.8px) rotate(9deg);
   }
-  28% {
-    transform: translateY(-14px) rotate(-7deg) scale(0.96, 1.06);
+  /* Snappy Hop 1 takeoff & apex */
+  19% {
+    transform: translateY(-10.5px) rotate(-6deg);
   }
-  44% {
-    transform: translateY(-17px) rotate(-2deg) scale(0.98, 1.03);
+  26% {
+    transform: translateY(0px) rotate(4deg);
+  }
+  /* Tiny crisp landing knee-absorb */
+  30% {
+    transform: translateY(2.6px) rotate(6deg);
+  }
+  /* Pause alert & upright */
+  35%, 41% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  /* Quick Hop 2 back */
+  46% {
+    transform: translateY(3.5px) rotate(8deg);
+  }
+  53% {
+    transform: translateY(-9px) rotate(-5deg);
   }
   60% {
-    transform: translateY(-9px) rotate(5deg) scale(1, 1);
+    transform: translateY(0px) rotate(3deg);
   }
-  74% {
-    transform: translateY(4px) rotate(3deg) scale(1.05, 0.91);
+  64% {
+    transform: translateY(2.2px) rotate(5deg);
   }
-  86%, 100% {
-    transform: translateY(0px) rotate(0deg) scale(1, 1);
+  /* Alert little sparrow head-bob pause */
+  72% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+  82% {
+    transform: translateY(0px) rotate(2deg);
+  }
+  92%, 100% {
+    transform: translateY(0px) rotate(0deg);
   }
 }
 
 @keyframes unios-hop-leg {
-  0% {
-    transform: translateY(0px) scaleY(1) rotate(0deg);
+  /* Feet stay planted on the ground during crouch; bend pivots from the ground */
+  0%, 6% {
+    transform: translateY(0px) rotate(0deg) scaleY(1);
   }
-  14% {
-    transform: translateY(2.5px) scaleY(0.68) rotate(-14deg);
+  12% {
+    transform: translateY(0px) rotate(-18deg) scaleY(0.76);
   }
-  28% {
-    transform: translateY(-12px) scaleY(1.08) rotate(12deg);
+  /* Airborne Hop 1: legs kick back and tuck cleanly under the belly */
+  19% {
+    transform: translateY(-8.5px) rotate(22deg) scaleY(0.62);
   }
-  44% {
-    transform: translateY(-15px) scaleY(0.66) rotate(24deg);
+  26% {
+    transform: translateY(0px) rotate(4deg) scaleY(0.98);
+  }
+  30% {
+    transform: translateY(0px) rotate(-14deg) scaleY(0.8);
+  }
+  35%, 41% {
+    transform: translateY(0px) rotate(0deg) scaleY(1);
+  }
+  /* Airborne Hop 2 */
+  46% {
+    transform: translateY(0px) rotate(-16deg) scaleY(0.78);
+  }
+  53% {
+    transform: translateY(-7.5px) rotate(20deg) scaleY(0.64);
   }
   60% {
-    transform: translateY(-8px) scaleY(0.95) rotate(8deg);
+    transform: translateY(0px) rotate(2deg) scaleY(0.98);
   }
-  74% {
-    transform: translateY(2.2px) scaleY(0.72) rotate(-12deg);
+  64% {
+    transform: translateY(0px) rotate(-12deg) scaleY(0.82);
   }
-  86%, 100% {
-    transform: translateY(0px) scaleY(1) rotate(0deg);
+  70%, 100% {
+    transform: translateY(0px) rotate(0deg) scaleY(1);
   }
 }
 
 @keyframes unios-hop-wing {
-  0%, 10% {
-    transform: rotate(0deg) scaleY(1);
+  /* Real sparrows keep wings mostly tucked with just a sharp tiny balance flick on hops */
+  0%, 11% {
+    transform: rotate(0deg);
   }
-  24% {
-    transform: rotate(-42deg) translateY(-2px) scaleY(1.12);
+  18% {
+    transform: rotate(-22deg) translateY(-1px);
   }
-  36% {
-    transform: rotate(14deg) scaleY(0.88);
+  25% {
+    transform: rotate(4deg);
   }
-  48% {
-    transform: rotate(-36deg) translateY(-1.5px) scaleY(1.08);
+  45% {
+    transform: rotate(0deg);
   }
-  62% {
-    transform: rotate(10deg) scaleY(0.92);
+  52% {
+    transform: rotate(-18deg) translateY(-0.8px);
   }
-  78%, 100% {
-    transform: rotate(0deg) scaleY(1);
+  59% {
+    transform: rotate(3deg);
+  }
+  66%, 100% {
+    transform: rotate(0deg);
   }
 }
 
 @keyframes unios-hop-tail {
-  0%, 10% {
+  0%, 8% {
     transform: rotate(0deg);
   }
-  16% {
-    transform: rotate(14deg);
+  12% {
+    transform: rotate(10deg);
   }
-  36% {
-    transform: rotate(-16deg);
+  20% {
+    transform: rotate(-14deg);
   }
-  74% {
+  30% {
     transform: rotate(12deg);
   }
-  88%, 100% {
+  46% {
+    transform: rotate(9deg);
+  }
+  54% {
+    transform: rotate(-12deg);
+  }
+  64% {
+    transform: rotate(10deg);
+  }
+  74% {
+    transform: rotate(-7deg);
+  }
+  84%, 100% {
     transform: rotate(0deg);
   }
 }
 
 @keyframes unios-hop-shadow {
-  0%, 100% {
+  0%, 6%, 26%, 35%, 41%, 60%, 72%, 100% {
     transform: scaleX(1);
     opacity: 0.16;
   }
-  14%, 74% {
-    transform: scaleX(1.18);
-    opacity: 0.22;
+  12%, 30%, 46%, 64% {
+    transform: scaleX(1.12);
+    opacity: 0.2;
   }
-  36%, 44% {
-    transform: scaleX(0.48);
-    opacity: 0.06;
+  19%, 53% {
+    transform: scaleX(0.58);
+    opacity: 0.07;
   }
 }
 
+.unios-b-hop {
+  animation: unios-hop-root 2.2s cubic-bezier(0.28, 0.04, 0.26, 1) infinite;
+}
 .unios-b-hop .unios-b-body {
-  animation: unios-hop-body 1.55s cubic-bezier(0.32, 0.05, 0.24, 1) infinite;
+  animation: unios-hop-body 2.2s cubic-bezier(0.28, 0.04, 0.26, 1) infinite;
 }
-.unios-b-hop .unios-b-leg-front {
-  animation: unios-hop-leg 1.55s cubic-bezier(0.32, 0.05, 0.24, 1) infinite;
-}
-.unios-b-hop .unios-b-leg-back {
-  animation: unios-hop-leg 1.55s cubic-bezier(0.32, 0.05, 0.24, 1) 0.03s infinite;
+.unios-b-hop .unios-b-leg {
+  transform-origin: 33px 52px;
+  animation: unios-hop-leg 2.2s cubic-bezier(0.28, 0.04, 0.26, 1) infinite;
 }
 .unios-b-hop .unios-b-wing {
-  animation: unios-hop-wing 1.55s cubic-bezier(0.32, 0.05, 0.24, 1) infinite;
+  animation: unios-hop-wing 2.2s cubic-bezier(0.28, 0.04, 0.26, 1) infinite;
 }
 .unios-b-hop .unios-b-tail {
-  animation: unios-hop-tail 1.55s ease-in-out infinite;
+  animation: unios-hop-tail 2.2s ease-in-out infinite;
 }
 .unios-b-hop .unios-b-shadow {
-  animation: unios-hop-shadow 1.55s ease-in-out infinite;
+  animation: unios-hop-shadow 2.2s ease-in-out infinite;
 }
 .unios-b-delay .unios-b-body,
 .unios-b-delay .unios-b-leg-front,
