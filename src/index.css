@@ -362,7 +362,6 @@ label[for] {
 .unios-step {
   transform-origin: center center;
   animation: unios-step-3d-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
 }
 
 .unios-bird-idle {
