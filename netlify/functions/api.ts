@@ -1,0 +1,795 @@
+import type { NeonQueryFunction } from '@neondatabase/serverless';
+import {
+  buildClearSessionCookie,
+  buildSessionCookie,
+  checkRateLimit,
+  createSession,
+  deleteSessionByRequest,
+  generateInviteCode,
+  getAuthenticatedUser,
+  getClientIp,
+  hashPassword,
+  verifyPassword,
+  verifySpaceMembership,
+  type AuthUser,
+} from './lib/auth';
+import { getSql, hasDatabaseConfigured } from './lib/db';
+import {
+  badRequest,
+  cleanText,
+  forbidden,
+  isUuid,
+  json,
+  notFound,
+  readJsonBody,
+  unauthorized,
+  validateOptionalUrl,
+} from './lib/http';
+
+const ALLOWED_WORLD_KEYS = new Set(['mug', 'postcard', 'record', 'lamp', 'plant', 'book']);
+const ALLOWED_MOMENT_KINDS = new Set(['text', 'photo', 'song', 'note']);
+
+function normalizeApiPath(rawUrl: string): string {
+  const url = new URL(rawUrl);
+  let p = url.pathname;
+  if (p.startsWith('/.netlify/functions/api')) {
+    p = p.slice('/.netlify/functions/api'.length);
+  } else if (p.startsWith('/api')) {
+    p = p.slice('/api'.length);
+  }
+  if (!p.startsWith('/')) p = `/${p}`;
+  if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
+  return p;
+}
+
+async function getUserSpace(sql: NeonQueryFunction<false, false>, userId: string) {
+  const spaceRows = await sql`
+    SELECT s.id, s.name, s.invite_code, s.created_at
+    FROM spaces s
+    INNER JOIN space_members sm ON sm.space_id = s.id
+    WHERE sm.user_id = ${userId}
+    ORDER BY sm.joined_at ASC
+    LIMIT 1
+  `;
+  if (spaceRows.length === 0) return null;
+
+  const s = spaceRows[0];
+  const memberRows = await sql`
+    SELECT u.id, u.display_name, sm.role, sm.joined_at
+    FROM space_members sm
+    INNER JOIN users u ON u.id = sm.user_id
+    WHERE sm.space_id = ${s.id}
+    ORDER BY sm.joined_at ASC
+  `;
+
+  return {
+    id: String(s.id),
+    name: String(s.name),
+    inviteCode: String(s.invite_code),
+    memberCount: memberRows.length,
+    members: memberRows.map((m) => ({
+      id: String(m.id),
+      displayName: String(m.display_name),
+      role: (m.role === 'creator' ? 'creator' : 'partner') as 'creator' | 'partner',
+      joinedAt: new Date(String(m.joined_at)).toISOString(),
+    })),
+    createdAt: new Date(String(s.created_at)).toISOString(),
+  };
+}
+
+async function loadSpaceOverview(sql: NeonQueryFunction<false, false>, user: AuthUser) {
+  const space = await getUserSpace(sql, user.id);
+  const promptRows = await sql`
+    SELECT id, prompt_text, category
+    FROM same_moment_prompts
+    WHERE is_active = TRUE
+    ORDER BY created_at ASC
+  `;
+
+  const sameMomentPrompts = promptRows.map((p) => ({
+    id: String(p.id),
+    promptText: String(p.prompt_text),
+    category: String(p.category),
+  }));
+
+  if (!space) {
+    return {
+      user,
+      space: null,
+      moments: [],
+      sameMomentPrompts,
+      sameMomentSessions: [],
+      memories: [],
+      capsules: [],
+      sharedObjects: [],
+    };
+  }
+
+  const [momentRows, sessionRows, responseRows, memoryRows, capsuleRows, objectRows] =
+    await Promise.all([
+      sql`
+        SELECT m.*, u.display_name AS author_name
+        FROM moments m
+        INNER JOIN users u ON u.id = m.author_id
+        WHERE m.space_id = ${space.id}
+        ORDER BY m.created_at DESC
+        LIMIT 80
+      `,
+      sql`
+        SELECT * FROM same_moment_sessions
+        WHERE space_id = ${space.id}
+        ORDER BY created_at DESC
+        LIMIT 30
+      `,
+      sql`
+        SELECT r.*, u.display_name AS author_name
+        FROM same_moment_responses r
+        INNER JOIN users u ON u.id = r.author_id
+        WHERE r.space_id = ${space.id}
+        ORDER BY r.created_at ASC
+      `,
+      sql`
+        SELECT * FROM memories
+        WHERE space_id = ${space.id}
+        ORDER BY memory_date DESC, created_at DESC
+        LIMIT 100
+      `,
+      sql`
+        SELECT c.*, u.display_name AS author_name
+        FROM capsules c
+        INNER JOIN users u ON u.id = c.author_id
+        WHERE c.space_id = ${space.id}
+        ORDER BY c.open_at ASC
+        LIMIT 60
+      `,
+      sql`
+        SELECT o.*, u.display_name AS added_by_name
+        FROM shared_objects o
+        LEFT JOIN users u ON u.id = o.added_by
+        WHERE o.space_id = ${space.id}
+        ORDER BY o.created_at ASC
+      `,
+    ]);
+
+  const responsesBySession = new Map<string, Array<Record<string, unknown>>>();
+  for (const r of responseRows) {
+    const sid = String(r.session_id);
+    const list = responsesBySession.get(sid) || [];
+    list.push(r);
+    responsesBySession.set(sid, list);
+  }
+
+  const nowMs = Date.now();
+
+  return {
+    user,
+    space,
+    moments: momentRows.map((m) => ({
+      id: String(m.id),
+      spaceId: String(m.space_id),
+      authorId: String(m.author_id),
+      authorName: String(m.author_name),
+      kind: String(m.kind),
+      body: String(m.body),
+      mediaUrl: m.media_url ? String(m.media_url) : null,
+      songTitle: m.song_title ? String(m.song_title) : null,
+      songArtist: m.song_artist ? String(m.song_artist) : null,
+      songUrl: m.song_url ? String(m.song_url) : null,
+      moodLabel: m.mood_label ? String(m.mood_label) : null,
+      savedAsMemory: Boolean(m.saved_as_memory),
+      createdAt: new Date(String(m.created_at)).toISOString(),
+    })),
+    sameMomentPrompts,
+    sameMomentSessions: sessionRows.map((s) => {
+      const sid = String(s.id);
+      const status = String(s.status) as 'open' | 'ready' | 'revealed';
+      const rawResponses = responsesBySession.get(sid) || [];
+      return {
+        id: sid,
+        spaceId: String(s.space_id),
+        promptText: String(s.prompt_text),
+        status,
+        revealedAt: s.revealed_at ? new Date(String(s.revealed_at)).toISOString() : null,
+        savedAsMemory: Boolean(s.saved_as_memory),
+        createdAt: new Date(String(s.created_at)).toISOString(),
+        // CRITICAL: Never expose partner response body before status === 'revealed'.
+        responses: rawResponses.map((r) => {
+          const authorId = String(r.author_id);
+          const isSelf = authorId === user.id;
+          const isRevealed = status === 'revealed';
+          return {
+            authorId,
+            authorName: String(r.author_name),
+            submitted: true as const,
+            body: isRevealed || isSelf ? String(r.body) : null,
+            createdAt: new Date(String(r.created_at)).toISOString(),
+          };
+        }),
+      };
+    }),
+    memories: memoryRows.map((mem) => ({
+      id: String(mem.id),
+      spaceId: String(mem.space_id),
+      sourceType: String(mem.source_type),
+      sourceId: mem.source_id ? String(mem.source_id) : null,
+      title: String(mem.title),
+      body: String(mem.body),
+      partnerBody: mem.partner_body ? String(mem.partner_body) : null,
+      authorLabel: mem.author_label ? String(mem.author_label) : null,
+      partnerLabel: mem.partner_label ? String(mem.partner_label) : null,
+      mediaUrl: mem.media_url ? String(mem.media_url) : null,
+      memoryDate: String(mem.memory_date).slice(0, 10),
+      createdAt: new Date(String(mem.created_at)).toISOString(),
+    })),
+    capsules: capsuleRows.map((c) => {
+      const openAtIso = new Date(String(c.open_at)).toISOString();
+      const eligible = new Date(openAtIso).getTime() <= nowMs;
+      const openedAtIso = c.opened_at ? new Date(String(c.opened_at)).toISOString() : null;
+      const isAuthor = String(c.author_id) === user.id;
+      const isLocked = !openedAtIso && !eligible;
+      // CRITICAL: Server enforces time-lock; recipient cannot read body before open_at.
+      const canReadBody = Boolean(openedAtIso) || isAuthor;
+      return {
+        id: String(c.id),
+        spaceId: String(c.space_id),
+        authorId: String(c.author_id),
+        authorName: String(c.author_name),
+        title: String(c.title),
+        body: canReadBody ? String(c.body) : null,
+        openAt: openAtIso,
+        openedAt: openedAtIso,
+        isLocked,
+        canOpen: eligible && !openedAtIso,
+        isAuthor,
+        createdAt: new Date(String(c.created_at)).toISOString(),
+      };
+    }),
+    sharedObjects: objectRows.map((o) => ({
+      id: String(o.id),
+      spaceId: String(o.space_id),
+      objectKey: String(o.object_key),
+      title: String(o.title),
+      note: String(o.note),
+      linkedMemoryId: o.linked_memory_id ? String(o.linked_memory_id) : null,
+      linkedMomentId: o.linked_moment_id ? String(o.linked_moment_id) : null,
+      addedByName: o.added_by_name ? String(o.added_by_name) : null,
+      createdAt: new Date(String(o.created_at)).toISOString(),
+    })),
+  };
+}
+
+export default async function handler(request: Request): Promise<Response> {
+  const path = normalizeApiPath(request.url);
+  const method = request.method.toUpperCase();
+
+  if (path === '/health' && method === 'GET') {
+    return json({
+      ok: true,
+      databaseConfigured: hasDatabaseConfigured(),
+      demoAvailable: true,
+    });
+  }
+
+  if (!hasDatabaseConfigured()) {
+    return json(
+      {
+        error:
+          'Database is not configured in this environment yet. Set DATABASE_URL to enable live accounts, or explore the full experience in /app/demo.',
+        code: 'DATABASE_UNCONFIGURED',
+      },
+      { status: 503 }
+    );
+  }
+
+  let sql: NeonQueryFunction<false, false>;
+  try {
+    sql = getSql();
+  } catch {
+    return json({ error: 'Unable to initialize database connection.' }, { status: 503 });
+  }
+
+  try {
+    // ── Auth routes ──────────────────────────────────────────────
+    if (path === '/auth/signup' && method === 'POST') {
+      const ip = getClientIp(request);
+      if (!checkRateLimit(`signup:${ip}`, 10, 60_000)) {
+        return json({ error: 'Too many signup attempts. Please wait a moment.' }, { status: 429 });
+      }
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid request body.');
+
+      const email = cleanText(body.email, 160).toLowerCase();
+      const displayName = cleanText(body.displayName, 60);
+      const password = typeof body.password === 'string' ? body.password : '';
+      const timezone = cleanText(body.timezone, 64) || 'UTC';
+
+      if (!email || !email.includes('@')) return badRequest('Please enter a valid email address.');
+      if (!displayName) return badRequest('Please share the name your partner knows you by.');
+      if (password.length < 8) return badRequest('Password must be at least 8 characters.');
+
+      const existing = await sql`SELECT id FROM users WHERE email = ${email} LIMIT 1`;
+      if (existing.length > 0) {
+        return json({ error: 'An account with this email already exists.' }, { status: 409 });
+      }
+
+      const passwordHash = hashPassword(password);
+      const inserted = await sql`
+        INSERT INTO users (email, display_name, password_hash, timezone)
+        VALUES (${email}, ${displayName}, ${passwordHash}, ${timezone})
+        RETURNING id, email, display_name, timezone
+      `;
+      const u = inserted[0];
+      const token = await createSession(sql, String(u.id));
+
+      return json(
+        {
+          user: {
+            id: String(u.id),
+            email: String(u.email),
+            displayName: String(u.display_name),
+            timezone: String(u.timezone),
+          },
+        },
+        {
+          status: 201,
+          headers: { 'set-cookie': buildSessionCookie(token, request) },
+        }
+      );
+    }
+
+    if (path === '/auth/login' && method === 'POST') {
+      const ip = getClientIp(request);
+      if (!checkRateLimit(`login:${ip}`, 15, 60_000)) {
+        return json({ error: 'Too many login attempts. Please wait a moment.' }, { status: 429 });
+      }
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid request body.');
+
+      const email = cleanText(body.email, 160).toLowerCase();
+      const password = typeof body.password === 'string' ? body.password : '';
+      if (!email || !password) return badRequest('Email and password are required.');
+
+      const rows = await sql`
+        SELECT id, email, display_name, password_hash, timezone
+        FROM users
+        WHERE email = ${email}
+        LIMIT 1
+      `;
+      if (rows.length === 0 || !verifyPassword(password, String(rows[0].password_hash))) {
+        return unauthorized('Those credentials did not match any account.');
+      }
+
+      const u = rows[0];
+      const token = await createSession(sql, String(u.id));
+      return json(
+        {
+          user: {
+            id: String(u.id),
+            email: String(u.email),
+            displayName: String(u.display_name),
+            timezone: String(u.timezone),
+          },
+        },
+        { headers: { 'set-cookie': buildSessionCookie(token, request) } }
+      );
+    }
+
+    if (path === '/auth/logout' && method === 'POST') {
+      await deleteSessionByRequest(sql, request);
+      return json({ ok: true }, { headers: { 'set-cookie': buildClearSessionCookie(request) } });
+    }
+
+    if (path === '/auth/me' && method === 'GET') {
+      const user = await getAuthenticatedUser(sql, request);
+      if (!user) return unauthorized();
+      const space = await getUserSpace(sql, user.id);
+      return json({ user, space });
+    }
+
+    // All routes below require authenticated user.
+    const user = await getAuthenticatedUser(sql, request);
+    if (!user) return unauthorized();
+
+    // ── Space overview ───────────────────────────────────────────
+    if (path === '/space/overview' && method === 'GET') {
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview);
+    }
+
+    if (path === '/spaces' && method === 'POST') {
+      const existing = await getUserSpace(sql, user.id);
+      if (existing) {
+        return json({ error: 'You already belong to a shared space.' }, { status: 409 });
+      }
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid request body.');
+      const name = cleanText(body.name, 80) || 'our little space';
+
+      let inviteCode = generateInviteCode();
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const collision = await sql`SELECT id FROM spaces WHERE invite_code = ${inviteCode} LIMIT 1`;
+        if (collision.length === 0) break;
+        inviteCode = generateInviteCode();
+      }
+
+      const created = await sql`
+        INSERT INTO spaces (name, invite_code, created_by)
+        VALUES (${name}, ${inviteCode}, ${user.id})
+        RETURNING id
+      `;
+      const spaceId = String(created[0].id);
+
+      await sql`
+        INSERT INTO space_members (space_id, user_id, role)
+        VALUES (${spaceId}, ${user.id}, 'creator')
+      `;
+
+      // Seed one open Same Moment prompt so the space immediately feels inviting.
+      const promptRows = await sql`
+        SELECT id, prompt_text FROM same_moment_prompts
+        WHERE is_active = TRUE
+        ORDER BY created_at ASC
+        LIMIT 1
+      `;
+      if (promptRows.length > 0) {
+        await sql`
+          INSERT INTO same_moment_sessions (space_id, prompt_id, prompt_text, status, created_by)
+          VALUES (${spaceId}, ${promptRows[0].id}, ${promptRows[0].prompt_text}, 'open', ${user.id})
+        `;
+      }
+
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview, { status: 201 });
+    }
+
+    if (path === '/spaces/join' && method === 'POST') {
+      const existing = await getUserSpace(sql, user.id);
+      if (existing) {
+        return json({ error: 'You already belong to a shared space.' }, { status: 409 });
+      }
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid request body.');
+      const inviteCode = cleanText(body.inviteCode, 24).toUpperCase();
+      if (!inviteCode) return badRequest('Invite code is required.');
+
+      const found = await sql`
+        SELECT id FROM spaces WHERE UPPER(invite_code) = ${inviteCode} LIMIT 1
+      `;
+      if (found.length === 0) {
+        return notFound('No space matches that invite code.');
+      }
+      const spaceId = String(found[0].id);
+
+      const countRows = await sql`
+        SELECT COUNT(*)::int AS total FROM space_members WHERE space_id = ${spaceId}
+      `;
+      if (Number(countRows[0].total) >= 2) {
+        return json({ error: 'This space already has both people inside.' }, { status: 409 });
+      }
+
+      await sql`
+        INSERT INTO space_members (space_id, user_id, role)
+        VALUES (${spaceId}, ${user.id}, 'partner')
+        ON CONFLICT (space_id, user_id) DO NOTHING
+      `;
+
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview);
+    }
+
+    // ── Moments ──────────────────────────────────────────────────
+    if (path === '/moments' && method === 'POST') {
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid request body.');
+      const space = await getUserSpace(sql, user.id);
+      if (!space) return badRequest('Create or join a shared space first.');
+
+      const kind = cleanText(body.kind, 16) || 'text';
+      if (!ALLOWED_MOMENT_KINDS.has(kind)) return badRequest('Invalid moment kind.');
+      const text = cleanText(body.body, 1200);
+      if (!text) return badRequest('Write a small note before leaving this moment.');
+
+      const mediaUrl = validateOptionalUrl(body.mediaUrl);
+      const songTitle = cleanText(body.songTitle, 120) || null;
+      const songArtist = cleanText(body.songArtist, 120) || null;
+      const songUrl = validateOptionalUrl(body.songUrl);
+      const moodLabel = cleanText(body.moodLabel, 40) || null;
+
+      const inserted = await sql`
+        INSERT INTO moments (space_id, author_id, kind, body, media_url, song_title, song_artist, song_url, mood_label)
+        VALUES (${space.id}, ${user.id}, ${kind}, ${text}, ${mediaUrl}, ${songTitle}, ${songArtist}, ${songUrl}, ${moodLabel})
+        RETURNING *
+      `;
+      const m = inserted[0];
+      return json(
+        {
+          moment: {
+            id: String(m.id),
+            spaceId: String(m.space_id),
+            authorId: String(m.author_id),
+            authorName: user.displayName,
+            kind: String(m.kind),
+            body: String(m.body),
+            mediaUrl: m.media_url ? String(m.media_url) : null,
+            songTitle: m.song_title ? String(m.song_title) : null,
+            songArtist: m.song_artist ? String(m.song_artist) : null,
+            songUrl: m.song_url ? String(m.song_url) : null,
+            moodLabel: m.mood_label ? String(m.mood_label) : null,
+            savedAsMemory: Boolean(m.saved_as_memory),
+            createdAt: new Date(String(m.created_at)).toISOString(),
+          },
+        },
+        { status: 201 }
+      );
+    }
+
+    const momentSaveMatch = path.match(/^\/moments\/([^/]+)\/save-memory$/);
+    if (momentSaveMatch && method === 'POST') {
+      const momentId = momentSaveMatch[1];
+      if (!isUuid(momentId)) return badRequest('Invalid moment ID.');
+      const rows = await sql`
+        SELECT m.*, u.display_name AS author_name
+        FROM moments m
+        INNER JOIN users u ON u.id = m.author_id
+        WHERE m.id = ${momentId}
+        LIMIT 1
+      `;
+      if (rows.length === 0) return notFound('Moment not found.');
+      const m = rows[0];
+      const allowed = await verifySpaceMembership(sql, String(m.space_id), user.id);
+      if (!allowed) return forbidden();
+
+      if (!m.saved_as_memory) {
+        const body = await readJsonBody(request);
+        const title =
+          cleanText(body?.title, 120) ||
+          (m.song_title ? `listening to ${String(m.song_title)}` : `a little moment from ${String(m.author_name).toLowerCase()}`);
+
+        await sql`
+          INSERT INTO memories (space_id, author_id, source_type, source_id, title, body, author_label, media_url, memory_date)
+          VALUES (
+            ${m.space_id},
+            ${m.author_id},
+            'moment',
+            ${m.id},
+            ${title},
+            ${m.body},
+            ${m.author_name},
+            ${m.media_url},
+            ${new Date(String(m.created_at)).toISOString().slice(0, 10)}
+          )
+        `;
+        await sql`UPDATE moments SET saved_as_memory = TRUE WHERE id = ${m.id}`;
+      }
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview);
+    }
+
+    // ── Same Moment ──────────────────────────────────────────────
+    if (path === '/same-moment/sessions' && method === 'POST') {
+      const space = await getUserSpace(sql, user.id);
+      if (!space) return badRequest('Create or join a shared space first.');
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid request body.');
+
+      const promptId = typeof body.promptId === 'string' && isUuid(body.promptId) ? body.promptId : null;
+      let promptText = cleanText(body.promptText, 240);
+
+      if (promptId) {
+        const pRows = await sql`SELECT prompt_text FROM same_moment_prompts WHERE id = ${promptId} LIMIT 1`;
+        if (pRows.length > 0) promptText = String(pRows[0].prompt_text);
+      }
+      if (!promptText || promptText.length < 3) {
+        return badRequest('Choose or write a prompt for both of you.');
+      }
+
+      await sql`
+        INSERT INTO same_moment_sessions (space_id, prompt_id, prompt_text, status, created_by)
+        VALUES (${space.id}, ${promptId}, ${promptText}, 'open', ${user.id})
+      `;
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview, { status: 201 });
+    }
+
+    const smRespondMatch = path.match(/^\/same-moment\/sessions\/([^/]+)\/respond$/);
+    if (smRespondMatch && method === 'POST') {
+      const sessionId = smRespondMatch[1];
+      if (!isUuid(sessionId)) return badRequest('Invalid session ID.');
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid request body.');
+      const responseText = cleanText(body.body, 800);
+      if (!responseText) return badRequest('Write your answer before sealing it.');
+
+      const sRows = await sql`SELECT * FROM same_moment_sessions WHERE id = ${sessionId} LIMIT 1`;
+      if (sRows.length === 0) return notFound('Same Moment session not found.');
+      const session = sRows[0];
+      const allowed = await verifySpaceMembership(sql, String(session.space_id), user.id);
+      if (!allowed) return forbidden();
+      if (session.status === 'revealed') {
+        return badRequest('This moment has already been revealed.');
+      }
+
+      await sql`
+        INSERT INTO same_moment_responses (session_id, space_id, author_id, body)
+        VALUES (${sessionId}, ${session.space_id}, ${user.id}, ${responseText})
+        ON CONFLICT (session_id, author_id)
+        DO UPDATE SET body = EXCLUDED.body, created_at = NOW()
+      `;
+
+      const countRows = await sql`
+        SELECT COUNT(DISTINCT author_id)::int AS total
+        FROM same_moment_responses
+        WHERE session_id = ${sessionId}
+      `;
+      if (Number(countRows[0].total) >= 2) {
+        await sql`UPDATE same_moment_sessions SET status = 'ready' WHERE id = ${sessionId}`;
+      }
+
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview);
+    }
+
+    const smRevealMatch = path.match(/^\/same-moment\/sessions\/([^/]+)\/reveal$/);
+    if (smRevealMatch && method === 'POST') {
+      const sessionId = smRevealMatch[1];
+      if (!isUuid(sessionId)) return badRequest('Invalid session ID.');
+      const sRows = await sql`SELECT * FROM same_moment_sessions WHERE id = ${sessionId} LIMIT 1`;
+      if (sRows.length === 0) return notFound('Same Moment session not found.');
+      const session = sRows[0];
+      const allowed = await verifySpaceMembership(sql, String(session.space_id), user.id);
+      if (!allowed) return forbidden();
+
+      const countRows = await sql`
+        SELECT COUNT(DISTINCT author_id)::int AS total
+        FROM same_moment_responses
+        WHERE session_id = ${sessionId}
+      `;
+      if (Number(countRows[0].total) < 2) {
+        return badRequest('Both responses must be sealed before revealing.');
+      }
+
+      await sql`
+        UPDATE same_moment_sessions
+        SET status = 'revealed', revealed_at = COALESCE(revealed_at, NOW())
+        WHERE id = ${sessionId}
+      `;
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview);
+    }
+
+    const smSaveMatch = path.match(/^\/same-moment\/sessions\/([^/]+)\/save-memory$/);
+    if (smSaveMatch && method === 'POST') {
+      const sessionId = smSaveMatch[1];
+      if (!isUuid(sessionId)) return badRequest('Invalid session ID.');
+      const sRows = await sql`SELECT * FROM same_moment_sessions WHERE id = ${sessionId} LIMIT 1`;
+      if (sRows.length === 0) return notFound('Same Moment session not found.');
+      const session = sRows[0];
+      const allowed = await verifySpaceMembership(sql, String(session.space_id), user.id);
+      if (!allowed) return forbidden();
+      if (session.status !== 'revealed') {
+        return badRequest('Reveal both responses before saving as a memory.');
+      }
+
+      if (!session.saved_as_memory) {
+        const responses = await sql`
+          SELECT r.body, u.display_name
+          FROM same_moment_responses r
+          INNER JOIN users u ON u.id = r.author_id
+          WHERE r.session_id = ${sessionId}
+          ORDER BY r.created_at ASC
+        `;
+        const first = responses[0];
+        const second = responses[1];
+        await sql`
+          INSERT INTO memories (
+            space_id, author_id, source_type, source_id, title, body, partner_body, author_label, partner_label, memory_date
+          )
+          VALUES (
+            ${session.space_id},
+            ${user.id},
+            'same_moment',
+            ${sessionId},
+            ${String(session.prompt_text).slice(0, 120)},
+            ${first ? String(first.body) : ''},
+            ${second ? String(second.body) : null},
+            ${first ? String(first.display_name) : null},
+            ${second ? String(second.display_name) : null},
+            CURRENT_DATE
+          )
+        `;
+        await sql`UPDATE same_moment_sessions SET saved_as_memory = TRUE WHERE id = ${sessionId}`;
+      }
+
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview);
+    }
+
+    // ── Time Capsules ────────────────────────────────────────────
+    if (path === '/capsules' && method === 'POST') {
+      const space = await getUserSpace(sql, user.id);
+      if (!space) return badRequest('Create or join a shared space first.');
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid request body.');
+
+      const title = cleanText(body.title, 120);
+      const message = cleanText(body.body, 2400);
+      const openAtRaw = cleanText(body.openAt, 64);
+
+      if (!title) return badRequest('Give this capsule a short title.');
+      if (!message) return badRequest('Write the message you want to seal inside.');
+      const openAtDate = new Date(openAtRaw);
+      if (Number.isNaN(openAtDate.getTime())) {
+        return badRequest('Choose a valid opening date.');
+      }
+
+      await sql`
+        INSERT INTO capsules (space_id, author_id, title, body, open_at)
+        VALUES (${space.id}, ${user.id}, ${title}, ${message}, ${openAtDate.toISOString()})
+      `;
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview, { status: 201 });
+    }
+
+    const capsuleOpenMatch = path.match(/^\/capsules\/([^/]+)\/open$/);
+    if (capsuleOpenMatch && method === 'POST') {
+      const capsuleId = capsuleOpenMatch[1];
+      if (!isUuid(capsuleId)) return badRequest('Invalid capsule ID.');
+      const rows = await sql`SELECT * FROM capsules WHERE id = ${capsuleId} LIMIT 1`;
+      if (rows.length === 0) return notFound('Capsule not found.');
+      const c = rows[0];
+      const allowed = await verifySpaceMembership(sql, String(c.space_id), user.id);
+      if (!allowed) return forbidden();
+
+      // Strictly enforce opening date on server.
+      if (new Date(String(c.open_at)).getTime() > Date.now()) {
+        return json(
+          { error: 'This capsule is still sealed until its opening date.' },
+          { status: 403 }
+        );
+      }
+
+      await sql`
+        UPDATE capsules
+        SET opened_at = COALESCE(opened_at, NOW()), opened_by = COALESCE(opened_by, ${user.id})
+        WHERE id = ${capsuleId}
+      `;
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview);
+    }
+
+    // ── Shared Objects (Our Little World) ────────────────────────
+    if (path === '/shared-objects' && method === 'POST') {
+      const space = await getUserSpace(sql, user.id);
+      if (!space) return badRequest('Create or join a shared space first.');
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid request body.');
+
+      const objectKey = cleanText(body.objectKey, 32);
+      if (!ALLOWED_WORLD_KEYS.has(objectKey)) return badRequest('Invalid object type.');
+      const title = cleanText(body.title, 80);
+      const note = cleanText(body.note, 400);
+      if (!title || !note) return badRequest('Give this keepsake a title and a small note.');
+
+      const linkedMemoryId =
+        typeof body.linkedMemoryId === 'string' && isUuid(body.linkedMemoryId) ? body.linkedMemoryId : null;
+      const linkedMomentId =
+        typeof body.linkedMomentId === 'string' && isUuid(body.linkedMomentId) ? body.linkedMomentId : null;
+
+      await sql`
+        INSERT INTO shared_objects (space_id, added_by, object_key, title, note, linked_memory_id, linked_moment_id)
+        VALUES (${space.id}, ${user.id}, ${objectKey}, ${title}, ${note}, ${linkedMemoryId}, ${linkedMomentId})
+      `;
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview, { status: 201 });
+    }
+
+    return notFound('API route not found.');
+  } catch (err) {
+    console.error('[between-api-error]', err);
+    return json({ error: 'Something went wrong while reaching your space.' }, { status: 500 });
+  }
+}
+
+export const config = {
+  path: ['/api/*', '/.netlify/functions/api/*'],
+};

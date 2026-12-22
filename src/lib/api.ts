@@ -1,0 +1,162 @@
+import type {
+  MomentKind,
+  SpaceOverviewPayload,
+  SpaceSummary,
+  UserSummary,
+  WorldObjectKey,
+} from '@/types/between';
+
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    ...init,
+    credentials: 'include',
+    headers: {
+      'content-type': 'application/json',
+      ...(init.headers || {}),
+    },
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new ApiError(
+      data?.error || 'Something went wrong. Please try again.',
+      res.status,
+      data?.code
+    );
+  }
+  return data as T;
+}
+
+export const api = {
+  health() {
+    return requestJson<{ ok: boolean; databaseConfigured: boolean; demoAvailable: boolean }>(
+      '/health'
+    );
+  },
+
+  signup(payload: { email: string; displayName: string; password: string; timezone?: string }) {
+    return requestJson<{ user: UserSummary }>('/auth/signup', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  login(payload: { email: string; password: string }) {
+    return requestJson<{ user: UserSummary }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  logout() {
+    return requestJson<{ ok: boolean }>('/auth/logout', { method: 'POST' });
+  },
+
+  me() {
+    return requestJson<{ user: UserSummary; space: SpaceSummary | null }>('/auth/me');
+  },
+
+  getOverview() {
+    return requestJson<SpaceOverviewPayload>('/space/overview');
+  },
+
+  createSpace(name: string) {
+    return requestJson<SpaceOverviewPayload>('/spaces', {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    });
+  },
+
+  joinSpace(inviteCode: string) {
+    return requestJson<SpaceOverviewPayload>('/spaces/join', {
+      method: 'POST',
+      body: JSON.stringify({ inviteCode }),
+    });
+  },
+
+  createMoment(payload: {
+    kind: MomentKind;
+    body: string;
+    mediaUrl?: string;
+    songTitle?: string;
+    songArtist?: string;
+    songUrl?: string;
+    moodLabel?: string;
+  }) {
+    return requestJson<{ moment: unknown }>('/moments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  saveMomentAsMemory(momentId: string, title?: string) {
+    return requestJson<SpaceOverviewPayload>(`/moments/${momentId}/save-memory`, {
+      method: 'POST',
+      body: JSON.stringify({ title }),
+    });
+  },
+
+  createSameMomentSession(payload: { promptId?: string; promptText?: string }) {
+    return requestJson<SpaceOverviewPayload>('/same-moment/sessions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  respondToSameMoment(sessionId: string, body: string) {
+    return requestJson<SpaceOverviewPayload>(`/same-moment/sessions/${sessionId}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    });
+  },
+
+  revealSameMoment(sessionId: string) {
+    return requestJson<SpaceOverviewPayload>(`/same-moment/sessions/${sessionId}/reveal`, {
+      method: 'POST',
+    });
+  },
+
+  saveSameMomentAsMemory(sessionId: string) {
+    return requestJson<SpaceOverviewPayload>(`/same-moment/sessions/${sessionId}/save-memory`, {
+      method: 'POST',
+    });
+  },
+
+  createCapsule(payload: { title: string; body: string; openAt: string }) {
+    return requestJson<SpaceOverviewPayload>('/capsules', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  openCapsule(capsuleId: string) {
+    return requestJson<SpaceOverviewPayload>(`/capsules/${capsuleId}/open`, {
+      method: 'POST',
+    });
+  },
+
+  addSharedObject(payload: {
+    objectKey: WorldObjectKey;
+    title: string;
+    note: string;
+    linkedMemoryId?: string;
+    linkedMomentId?: string;
+  }) {
+    return requestJson<SpaceOverviewPayload>('/shared-objects', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+};
