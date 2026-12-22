@@ -94,7 +94,7 @@ async function getUserSpace(sql: NeonQueryFunction<false, false>, userId: string
 
   const s = spaceRows[0];
   const memberRows = await sql`
-    SELECT u.id, u.display_name, u.timezone, sm.role, sm.joined_at
+    SELECT u.id, u.display_name, u.timezone, sm.role, sm.nickname, sm.joined_at
     FROM space_members sm
     INNER JOIN users u ON u.id = sm.user_id
     WHERE sm.space_id = ${s.id}
@@ -109,12 +109,18 @@ async function getUserSpace(sql: NeonQueryFunction<false, false>, userId: string
     members: memberRows.map((m) => ({
       id: String(m.id),
       displayName: String(m.display_name),
+      nickname: m.nickname ? String(m.nickname) : null,
       role: (m.role === 'creator' ? 'creator' : 'partner') as 'creator' | 'partner',
       timezone: String(m.timezone || 'UTC'),
       joinedAt: new Date(String(m.joined_at)).toISOString(),
     })),
     createdAt: new Date(String(s.created_at)).toISOString(),
   };
+}
+
+function getEffectiveLabel(member: { displayName: string; nickname?: string | null }): string {
+  const nick = member.nickname?.trim();
+  return nick || member.displayName;
 }
 
 async function tryJoinSpaceByInviteCode(
@@ -234,6 +240,13 @@ async function loadSpaceOverview(sql: NeonQueryFunction<false, false>, user: Aut
     responsesBySession.set(sid, list);
   }
 
+  const labelById = new Map<string, string>();
+  for (const m of space.members) {
+    labelById.set(m.id, getEffectiveLabel(m));
+  }
+  const labelFor = (id: unknown, fallback: unknown) =>
+    labelById.get(String(id)) || String(fallback || '');
+
   const nowMs = Date.now();
 
   return {
@@ -243,7 +256,7 @@ async function loadSpaceOverview(sql: NeonQueryFunction<false, false>, user: Aut
       id: String(m.id),
       spaceId: String(m.space_id),
       authorId: String(m.author_id),
-      authorName: String(m.author_name),
+      authorName: labelFor(m.author_id, m.author_name),
       kind: String(m.kind),
       body: String(m.body),
       mediaUrl: m.media_url ? String(m.media_url) : null,
@@ -274,7 +287,7 @@ async function loadSpaceOverview(sql: NeonQueryFunction<false, false>, user: Aut
           const isRevealed = status === 'revealed';
           return {
             authorId,
-            authorName: String(r.author_name),
+            authorName: labelFor(r.author_id, r.author_name),
             submitted: true as const,
             body: isRevealed || isSelf ? String(r.body) : null,
             createdAt: new Date(String(r.created_at)).toISOString(),
@@ -308,7 +321,7 @@ async function loadSpaceOverview(sql: NeonQueryFunction<false, false>, user: Aut
         id: String(c.id),
         spaceId: String(c.space_id),
         authorId: String(c.author_id),
-        authorName: String(c.author_name),
+        authorName: labelFor(c.author_id, c.author_name),
         title: String(c.title),
         body: canReadBody ? String(c.body) : null,
         openAt: openAtIso,
@@ -327,7 +340,7 @@ async function loadSpaceOverview(sql: NeonQueryFunction<false, false>, user: Aut
       note: String(o.note),
       linkedMemoryId: o.linked_memory_id ? String(o.linked_memory_id) : null,
       linkedMomentId: o.linked_moment_id ? String(o.linked_moment_id) : null,
-      addedByName: o.added_by_name ? String(o.added_by_name) : null,
+      addedByName: o.added_by ? labelFor(o.added_by, o.added_by_name) : (o.added_by_name ? String(o.added_by_name) : null),
       createdAt: new Date(String(o.created_at)).toISOString(),
     })),
   };
@@ -572,6 +585,30 @@ export default async function handler(request: Request): Promise<Response> {
       const name = cleanText(body.name, 80);
       if (!name) return badRequest('Give your room a gentle name.');
       await sql`UPDATE spaces SET name = ${name} WHERE id = ${existing.id}`;
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview);
+    }
+
+    // Set or clear PARTNER's nickname ONLY — users can never set their own nickname.
+    if (path === '/spaces/partner-nickname' && method === 'PATCH') {
+      const existing = await getUserSpace(sql, user.id);
+      if (!existing) return notFound('You are not in a shared room yet.');
+      const partner = existing.members.find((m) => m.id !== user.id);
+      if (!partner) {
+        return badRequest('Wait for your partner to join before giving them a nickname.');
+      }
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid request body.');
+      const rawNick = typeof body.nickname === 'string' ? body.nickname.trim().slice(0, 40) : '';
+      const nextNick = rawNick.length > 0 ? rawNick : null;
+
+      await sql`
+        UPDATE space_members
+        SET nickname = ${nextNick}
+        WHERE space_id = ${existing.id}
+          AND user_id = ${partner.id}
+          AND user_id <> ${user.id}
+      `;
       const overview = await loadSpaceOverview(sql, user);
       return json(overview);
     }
@@ -1005,6 +1042,7 @@ export default async function handler(request: Request): Promise<Response> {
 
     if (path === '/spotify/listening' && method === 'GET') {
       const space = await getUserSpace(sql, user.id);
+      const selfMember = space?.members.find((m) => m.id === user.id);
       const partner = space?.members.find((m) => m.id !== user.id);
       const [selfListening, partnerListening] = await Promise.all([
         getUserListeningSnapshot(sql, user.id),
@@ -1014,13 +1052,13 @@ export default async function handler(request: Request): Promise<Response> {
         configured: isSpotifyConfigured(),
         self: {
           userId: user.id,
-          name: user.displayName,
+          name: selfMember ? getEffectiveLabel(selfMember) : user.displayName,
           ...selfListening,
         },
         partner: partner
           ? {
               userId: partner.id,
-              name: partner.displayName,
+              name: getEffectiveLabel(partner),
               ...partnerListening!,
             }
           : null,

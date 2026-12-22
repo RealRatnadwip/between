@@ -87,6 +87,15 @@ export function getShortCityFromTimezone(timezone?: string): string {
   return city.replace(/_/g, ' ').toLowerCase();
 }
 
+export function getMemberLabel(member?: {
+  displayName: string;
+  nickname?: string | null;
+} | null): string {
+  if (!member) return '';
+  const nick = member.nickname?.trim();
+  return nick || member.displayName;
+}
+
 export function getDayPeriodForZone(timezone?: string): string {
   try {
     const hourStr = new Intl.DateTimeFormat('en-US', {

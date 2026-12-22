@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/AppShell';
 import { BrandMark } from '@/components/BrandMark';
@@ -31,13 +31,29 @@ export function LiveAppPage() {
   const [deletePassword, setDeletePassword] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
 
-  const load = useCallback(async () => {
+  const overviewHashRef = useRef<string>('');
+  const listeningHashRef = useRef<string>('');
+  const overviewInFlightRef = useRef(false);
+  const listeningInFlightRef = useRef(false);
+
+  const applyOverview = useCallback((data: SpaceOverviewPayload) => {
+    const hash = JSON.stringify(data);
+    if (hash !== overviewHashRef.current) {
+      overviewHashRef.current = hash;
+      setOverview(data);
+    }
+  }, []);
+
+  const load = useCallback(async (silent = false) => {
+    if (overviewInFlightRef.current) return;
+    overviewInFlightRef.current = true;
     try {
       const data = await api.getOverview();
-      setOverview(data);
+      applyOverview(data);
       setUnauthenticated(false);
       setDbError(null);
     } catch (err) {
+      if (silent) return;
       if (err instanceof ApiError && err.status === 401) {
         setUnauthenticated(true);
       } else if (err instanceof ApiError && err.status === 503) {
@@ -46,33 +62,67 @@ export function LiveAppPage() {
         setDbError('Could not load your shared space right now.');
       }
     } finally {
-      setLoading(false);
+      overviewInFlightRef.current = false;
+      if (!silent) setLoading(false);
     }
-  }, []);
+  }, [applyOverview]);
 
   const loadListening = useCallback(async () => {
+    if (listeningInFlightRef.current) return;
+    listeningInFlightRef.current = true;
     try {
       const data = await api.spotifyListening();
-      setListening(data);
+      const hash = JSON.stringify(data);
+      if (hash !== listeningHashRef.current) {
+        listeningHashRef.current = hash;
+        setListening(data);
+      }
     } catch {
       // Quietly ignore transient Spotify polling failures.
+    } finally {
+      listeningInFlightRef.current = false;
     }
   }, []);
 
   useEffect(() => {
-    load();
+    load(false);
   }, [load]);
 
+  // Live auto-update polling: partner events appear automatically without refreshing.
   useEffect(() => {
-    if (!overview?.space) return;
-    loadListening();
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
+    if (unauthenticated || dbError) return;
+
+    const syncAll = () => {
+      if (document.visibilityState !== 'visible') return;
+      load(true);
+      if (overview?.space) {
         loadListening();
       }
-    }, 30_000);
-    return () => window.clearInterval(interval);
-  }, [overview?.space?.id, loadListening]);
+    };
+
+    const roomInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') load(true);
+    }, 6_000);
+
+    const spotifyInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && overview?.space) {
+        loadListening();
+      }
+    }, 15_000);
+
+    if (overview?.space) {
+      loadListening();
+    }
+
+    document.addEventListener('visibilitychange', syncAll);
+    window.addEventListener('focus', syncAll);
+    return () => {
+      window.clearInterval(roomInterval);
+      window.clearInterval(spotifyInterval);
+      document.removeEventListener('visibilitychange', syncAll);
+      window.removeEventListener('focus', syncAll);
+    };
+  }, [overview?.space?.id, unauthenticated, dbError, load, loadListening]);
 
   if (loading) {
     return (

@@ -7,6 +7,7 @@ import {
   daysUntil,
   formatLocalTimeForZone,
   formatShortDate,
+  getMemberLabel,
   getShortCityFromTimezone,
 } from '@/lib/format';
 import type {
@@ -56,6 +57,8 @@ export function HomeView({
 
   const partner = space.members.find((m) => m.id !== user.id);
   const myMember = space.members.find((m) => m.id === user.id);
+  const selfLabel = myMember ? getMemberLabel(myMember) : user.displayName;
+  const partnerLabel = partner ? getMemberLabel(partner) : '';
   const myTz = myMember?.timezone || user.timezone;
   const partnerTz = partner?.timezone;
 
@@ -85,7 +88,7 @@ export function HomeView({
       <header className="space-y-2">
         <h1 className="editorial-heading text-[40px] sm:text-[48px] text-ink">
           {partner
-            ? `${user.displayName} & ${partner.displayName}`
+            ? `${selfLabel} & ${partnerLabel}`
             : space.name}
         </h1>
         {partner ? (
@@ -136,7 +139,7 @@ export function HomeView({
                 <span className="text-rust"> · ready to reveal</span>
               )}
               {activeSession.status === 'open' && myResponse && (
-                <span> · waiting on {partner?.displayName.toLowerCase() || 'partner'}</span>
+                <span> · waiting on {partnerLabel.toLowerCase() || 'partner'}</span>
               )}
             </p>
             <h2 className="font-serif text-[30px] sm:text-[34px] leading-[1.16] text-ink">
@@ -144,9 +147,9 @@ export function HomeView({
             </h2>
             {partner && (
               <p className="text-xs text-ink-faint">
-                {user.displayName}: {myResponse ? 'sealed' : 'not yet'}
+                {selfLabel}: {myResponse ? 'sealed' : 'not yet'}
                 {' · '}
-                {partner.displayName}: {partnerResponse ? 'sealed' : 'not yet'}
+                {partnerLabel}: {partnerResponse ? 'sealed' : 'not yet'}
               </p>
             )}
           </div>

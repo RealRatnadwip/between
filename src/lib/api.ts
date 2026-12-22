@@ -101,6 +101,13 @@ export const api = {
     });
   },
 
+  setPartnerNickname(nickname: string | null) {
+    return requestJson<SpaceOverviewPayload>('/spaces/partner-nickname', {
+      method: 'PATCH',
+      body: JSON.stringify({ nickname }),
+    });
+  },
+
   joinSpace(inviteCode: string) {
     return requestJson<SpaceOverviewPayload>('/spaces/join', {
       method: 'POST',

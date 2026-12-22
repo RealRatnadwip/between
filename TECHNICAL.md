@@ -213,6 +213,7 @@ All routes are served by `api/index.ts` → `server/api.ts` under `/api/*` with 
 | `GET` | `/api/spaces/invite/:code` | Public | Safe invite preview (`spaceName`, `creatorName`, `memberCount`, `isFull`) |
 | `POST` | `/api/spaces` | Required | Creates space, unique invite code, creator membership, and starter prompt |
 | `PATCH` | `/api/spaces` | Required | Renames the viewer's shared room |
+| `PATCH` | `/api/spaces/partner-nickname` | Required | Sets or clears the partner's nickname (`user_id <> caller`); users cannot set their own nickname |
 | `POST` | `/api/spaces/join` | Required | Joins space by invite code (enforces max 2 members; idempotent if already in same room) |
 | `DELETE` | `/api/spaces` | Required | Deletes the viewer's shared room and cascades all moments, media, diary, letters, and objects |
 | `DELETE` | `/api/account` | Required | Verifies password, transfers ownership or deletes empty room, deletes user, clears session |

@@ -9,6 +9,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { getMemberLabel } from '@/lib/format';
 import type { SpaceSummary, UserSummary } from '@/types/between';
 
 interface AppShellProps {
@@ -39,7 +40,10 @@ export function AppShell({
   onResetDemo,
   children,
 }: AppShellProps) {
+  const selfMember = space?.members.find((m) => m.id === user.id);
   const partner = space?.members.find((m) => m.id !== user.id);
+  const selfLabel = selfMember ? getMemberLabel(selfMember) : user.displayName;
+  const partnerLabel = partner ? getMemberLabel(partner) : '';
   const mobileNavItems = NAV_ITEMS.filter((i) => i.to !== '/same-moment');
 
   return (
@@ -101,7 +105,7 @@ export function AppShell({
             {partner && (
               <span className="hidden sm:inline font-normal text-ink-muted">
                 {' '}
-                / {user.displayName.toLowerCase()} &amp; {partner.displayName.toLowerCase()}
+                / {selfLabel.toLowerCase()} &amp; {partnerLabel.toLowerCase()}
               </span>
             )}
           </Link>

@@ -21,6 +21,12 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
   const [roomName, setRoomName] = useState(space?.name || 'our little space');
   const [savingName, setSavingName] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  const selfMember = space?.members.find((m) => m.id === user.id);
+  const partnerMember = space?.members.find((m) => m.id !== user.id);
+  const [partnerNickname, setPartnerNickname] = useState(partnerMember?.nickname || '');
+  const [savingNickname, setSavingNickname] = useState(false);
+  const [nicknameNotice, setNicknameNotice] = useState<string | null>(null);
   const [spotifyStatus, setSpotifyStatus] = useState<SpotifyStatusPayload | null>(null);
   const [spotifyNotice, setSpotifyNotice] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
@@ -78,6 +84,24 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
       setTimeout(() => setSavedNotice(false), 1800);
     } finally {
       setSavingName(false);
+    }
+  }
+
+  async function handleSavePartnerNickname(e: FormEvent) {
+    e.preventDefault();
+    if (!partnerMember) return;
+    setSavingNickname(true);
+    setNicknameNotice(null);
+    try {
+      const cleaned = partnerNickname.trim();
+      await api.setPartnerNickname(cleaned.length > 0 ? cleaned : null);
+      await onSpaceUpdated?.();
+      setNicknameNotice(cleaned ? 'Nickname saved.' : 'Cleared — using main name.');
+      setTimeout(() => setNicknameNotice(null), 2200);
+    } catch (err) {
+      setNicknameNotice(err instanceof Error ? err.message : 'Could not save nickname.');
+    } finally {
+      setSavingNickname(false);
     }
   }
 
@@ -288,10 +312,64 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
                 key={m.id}
                 className="flex items-center justify-between py-2 border-b border-line/70"
               >
-                <span className="text-ink">{m.displayName}</span>
+                <span className="text-ink">
+                  {m.nickname ? (
+                    <>
+                      {m.nickname}{' '}
+                      <span className="text-xs text-ink-faint">({m.displayName})</span>
+                    </>
+                  ) : (
+                    m.displayName
+                  )}
+                </span>
                 <span className="text-xs text-ink-faint font-mono">{m.timezone || 'UTC'}</span>
               </div>
             ))}
+          </div>
+
+          <div className="pt-4 border-t border-line/70 space-y-4">
+            <div className="space-y-1">
+              <h3 className="text-sm font-medium text-ink">Nicknames</h3>
+              <p className="text-xs text-ink-muted leading-relaxed">
+                Only your partner can set or change your nickname. Leave blank to use main name.
+              </p>
+            </div>
+
+            <div className="text-xs text-ink-soft py-2 px-3 bg-paper-soft/70 border border-line">
+              Your nickname (set by {partnerMember ? partnerMember.displayName : 'your partner'}):{' '}
+              <strong className="text-ink font-medium">
+                {selfMember?.nickname || `${user.displayName} (none yet)`}
+              </strong>
+            </div>
+
+            {partnerMember ? (
+              <form onSubmit={handleSavePartnerNickname} className="space-y-2.5">
+                <label htmlFor="partner-nickname" className="block text-xs text-ink-muted">
+                  Nickname for {partnerMember.displayName}
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    id="partner-nickname"
+                    type="text"
+                    maxLength={40}
+                    value={partnerNickname}
+                    onChange={(e) => setPartnerNickname(e.target.value)}
+                    placeholder={partnerMember.displayName}
+                    className="field-quiet flex-1"
+                  />
+                  <button type="submit" disabled={savingNickname} className="btn-soft shrink-0">
+                    {savingNickname ? 'Saving...' : 'Save nickname'}
+                  </button>
+                </div>
+                {nicknameNotice && (
+                  <p className="text-xs text-ink-muted">{nicknameNotice}</p>
+                )}
+              </form>
+            ) : (
+              <p className="text-xs text-ink-faint">
+                Once your partner joins, you can give them a nickname here.
+              </p>
+            )}
           </div>
 
           <form onSubmit={handleRename} className="pt-3 space-y-2.5">

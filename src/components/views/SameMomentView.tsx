@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Lock, Eye, BookmarkCheck, Bookmark, Plus } from 'lucide-react';
-import { formatShortDate } from '@/lib/format';
+import { formatShortDate, getMemberLabel } from '@/lib/format';
 import type {
   SameMomentPromptOption,
   SameMomentSession,
@@ -33,7 +33,10 @@ export function SameMomentView({
   onReveal,
   onSaveMemory,
 }: SameMomentViewProps) {
+  const selfMember = space.members.find((m) => m.id === user.id);
   const partner = space.members.find((m) => m.id !== user.id);
+  const selfLabel = selfMember ? getMemberLabel(selfMember) : user.displayName;
+  const partnerLabel = partner ? getMemberLabel(partner) : 'your partner';
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
     sessions[0]?.id || null
   );
@@ -219,7 +222,7 @@ export function SameMomentView({
             <div className="p-5 sm:p-6 rounded-2xl border border-sage/30 bg-paper-warm space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="stamp-label text-sage">
-                  {user.displayName.toLowerCase()} (you)
+                  {selfLabel.toLowerCase()} (you)
                 </span>
                 {myResponse ? (
                   <span className="stamp-label text-[10px] text-sage">
@@ -273,7 +276,7 @@ export function SameMomentView({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="stamp-label text-terracotta">
-                  {partner ? partner.displayName.toLowerCase() : 'your partner'}
+                  {partnerLabel.toLowerCase()}
                 </span>
                 <span className="stamp-label text-[10px]">
                   {activeSession.status === 'revealed'

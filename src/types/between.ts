@@ -19,6 +19,8 @@ export interface SpaceSummary {
   members: Array<{
     id: string;
     displayName: string;
+    /** Nickname given TO this member BY their partner (null if unset). */
+    nickname?: string | null;
     role: 'creator' | 'partner';
     timezone?: string;
     joinedAt: string;

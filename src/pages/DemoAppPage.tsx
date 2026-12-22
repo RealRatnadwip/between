@@ -33,39 +33,40 @@ export function DemoAppPage() {
 
   // Sample Spotify presence clearly labeled as fictional sample data.
   const isAlex = state.activePartnerId === 'demo-alex';
-  const partnerListening = isAlex
-    ? {
-        userId: 'demo-sam',
-        name: 'Sam',
-        connected: true,
-        displayName: 'Sam',
-        isPlaying: true,
-        title: 'Apocalypse',
-        artist: 'Cigarettes After Sex',
-        album: 'Cigarettes After Sex',
-        albumArtUrl: null,
-        trackUrl: 'https://open.spotify.com/search/Apocalypse%20Cigarettes%20After%20Sex',
-        playedAt: new Date().toISOString(),
-        progressMs: 74000,
-        durationMs: 290000,
-        isSample: true,
-      }
-    : {
-        userId: 'demo-alex',
-        name: 'Alex',
-        connected: true,
-        displayName: 'Alex',
-        isPlaying: false,
-        title: 'Pink + White',
-        artist: 'Frank Ocean',
-        album: 'Blonde',
-        albumArtUrl: null,
-        trackUrl: 'https://open.spotify.com/search/Pink%20White%20Frank%20Ocean',
-        playedAt: new Date(Date.now() - 22 * 60_000).toISOString(),
-        progressMs: null,
-        durationMs: 184000,
-        isSample: true,
-      };
+  const samListening = {
+    userId: 'demo-sam',
+    name: 'Sam',
+    connected: true,
+    displayName: 'Sam',
+    isPlaying: true,
+    title: 'Apocalypse',
+    artist: 'Cigarettes After Sex',
+    album: 'Cigarettes After Sex',
+    albumArtUrl: null,
+    trackUrl: 'https://open.spotify.com/search/Apocalypse%20Cigarettes%20After%20Sex',
+    playedAt: new Date().toISOString(),
+    progressMs: 74000,
+    durationMs: 290000,
+    isSample: true,
+  };
+  const alexListening = {
+    userId: 'demo-alex',
+    name: 'Alex',
+    connected: true,
+    displayName: 'Alex',
+    isPlaying: false,
+    title: 'Pink + White',
+    artist: 'Frank Ocean',
+    album: 'Blonde',
+    albumArtUrl: null,
+    trackUrl: 'https://open.spotify.com/search/Pink%20White%20Frank%20Ocean',
+    playedAt: new Date(Date.now() - 22 * 60_000).toISOString(),
+    progressMs: null,
+    durationMs: 184000,
+    isSample: true,
+  };
+  const selfListening = isAlex ? alexListening : samListening;
+  const partnerListening = isAlex ? samListening : alexListening;
 
   function switchPartner(id: 'demo-alex' | 'demo-sam') {
     setState((prev) => ({ ...prev, activePartnerId: id }));
@@ -255,6 +256,7 @@ export function DemoAppPage() {
               sameMomentSessions={projectedSessions}
               memories={state.memories}
               capsules={projectedCapsules}
+              selfListening={selfListening}
               partnerListening={partnerListening}
               isDemo
               onSaveMomentToMemory={handleSaveMomentToMemory}
