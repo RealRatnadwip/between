@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" role="img" aria-label="Two ceramic mugs, a folded postcard, and eucalyptus on a wooden sill">
+  <defs>
+    <filter id="grain4">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.14  0 0 0 0 0.14  0 0 0 0 0.12  0 0 0 0.045 0"/>
+    </filter>
+  </defs>
+  <!-- Calm soft background wall -->
+  <rect width="640" height="440" fill="#F1EFE9"/>
+  <!-- Window panes softly behind -->
+  <rect x="64" y="0" width="512" height="278" fill="#E6EAE8" opacity="0.68"/>
+  <line x1="320" y1="0" x2="320" y2="278" stroke="#E0DDD5" stroke-width="14"/>
+  <line x1="64" y1="146" x2="576" y2="146" stroke="#E0DDD5" stroke-width="10"/>
+
+  <!-- Pale wooden windowsill -->
+  <rect y="278" width="640" height="162" fill="#E3D9CB"/>
+  <rect y="278" width="640" height="14" fill="#EAE2D6"/>
+  <line x1="0" y1="292" x2="640" y2="292" stroke="#CBC0AE" stroke-width="1"/>
+  <!-- Delicate wood grain -->
+  <path d="M0 342 Q220 336 420 346 T640 338" fill="none" stroke="#CBBFA9" stroke-width="1" opacity="0.5"/>
+  <path d="M0 392 Q180 388 380 396 T640 388" fill="none" stroke="#CBBFA9" stroke-width="1" opacity="0.4"/>
+
+  <!-- Folded postcard tucked on sill -->
+  <g transform="translate(88 308) rotate(-7)">
+    <rect x="4" y="8" width="166" height="98" fill="#242522" opacity="0.06"/>
+    <rect width="166" height="98" fill="#FCFBF7" stroke="#C9C2B4" stroke-width="1"/>
+    <line x1="88" y1="14" x2="88" y2="84" stroke="#DCD6C9" stroke-width="1" stroke-dasharray="3 3"/>
+    <!-- Postage stamp -->
+    <rect x="130" y="14" width="22" height="26" fill="#F2E8E4" stroke="#A65D4B" stroke-width="1" opacity="0.8"/>
+    <line x1="12" y1="30" x2="72" y2="30" stroke="#9C998F" stroke-width="1" opacity="0.5"/>
+    <line x1="12" y1="44" x2="64" y2="44" stroke="#9C998F" stroke-width="1" opacity="0.45"/>
+    <line x1="12" y1="58" x2="52" y2="58" stroke="#9C998F" stroke-width="1" opacity="0.4"/>
+  </g>
+
+  <!-- Dried eucalyptus sprig -->
+  <g transform="translate(216 266) rotate(12)" opacity="0.88">
+    <path d="M0 132 Q12 68 24 0" fill="none" stroke="#5E6D5A" stroke-width="1.6"/>
+    <ellipse cx="4" cy="96" rx="14" ry="9" transform="rotate(-24 4 96)" fill="#7A8A76"/>
+    <ellipse cx="22" cy="84" rx="14" ry="9" transform="rotate(20 22 84)" fill="#5E6D5A"/>
+    <ellipse cx="8" cy="60" rx="13" ry="8" transform="rotate(-18 8 60)" fill="#8B9986"/>
+    <ellipse cx="28" cy="46" rx="12" ry="8" transform="rotate(22 28 46)" fill="#6C7B68"/>
+    <ellipse cx="14" cy="24" rx="11" ry="7" transform="rotate(-16 14 24)" fill="#7A8A76"/>
+    <ellipse cx="32" cy="14" rx="9" ry="6" transform="rotate(24 32 14)" fill="#5E6D5A"/>
+  </g>
+
+  <!-- Mug 1 (slightly closer, warm cream with terracotta speck) -->
+  <g transform="translate(310 198)">
+    <ellipse cx="46" cy="126" rx="48" ry="11" fill="#242522" opacity="0.09"/>
+    <path d="M84 44 Q112 44 112 72 Q112 98 84 98" fill="none" stroke="#F4F0E7" stroke-width="10" stroke-linecap="round"/>
+    <path d="M84 44 Q112 44 112 72 Q112 98 84 98" fill="none" stroke="#C6BEB0" stroke-width="1"/>
+    <rect x="10" y="28" width="76" height="96" rx="12" fill="#F8F5EE" stroke="#C4BCAD" stroke-width="1"/>
+    <ellipse cx="48" cy="30" rx="38" ry="8.5" fill="#EDE7DC" stroke="#C4BCAD" stroke-width="1"/>
+    <circle cx="34" cy="72" r="2.2" fill="#A65D4B" opacity="0.45"/>
+    <circle cx="58" cy="58" r="1.4" fill="#8C8375" opacity="0.45"/>
+    <circle cx="62" cy="88" r="1.8" fill="#A65D4B" opacity="0.35"/>
+  </g>
+
+  <!-- Mug 2 (slightly behind, muted sage glaze) -->
+  <g transform="translate(422 212)">
+    <ellipse cx="48" cy="122" rx="48" ry="11" fill="#242522" opacity="0.09"/>
+    <path d="M84 42 Q110 42 110 68 Q110 92 84 92" fill="none" stroke="#CFD5CB" stroke-width="10" stroke-linecap="round"/>
+    <path d="M84 42 Q110 42 110 68 Q110 92 84 92" fill="none" stroke="#9AA396" stroke-width="1"/>
+    <rect x="12" y="26" width="74" height="94" rx="12" fill="#DCE2D8" stroke="#9AA396" stroke-width="1"/>
+    <ellipse cx="49" cy="28" rx="37" ry="8" fill="#C9D1C4" stroke="#9AA396" stroke-width="1"/>
+    <rect x="13" y="96" width="72" height="23" rx="6" fill="#C89E8B" opacity="0.32"/>
+  </g>
+
+  <text x="530" y="416" font-family="ui-monospace, monospace" font-size="11" letter-spacing="1.4" fill="#6F7068" opacity="0.72">20:04</text>
+  <rect width="640" height="440" filter="url(#grain4)" pointer-events="none"/>
+</svg>

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" role="img" aria-label="Ceramic teacup and open notebook in morning window shadow">
+  <defs>
+    <filter id="grain2">
+      <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.14  0 0 0 0 0.13  0 0 0 0 0.12  0 0 0 0.045 0"/>
+    </filter>
+  </defs>
+  <!-- Plaster wall & sunlit tabletop -->
+  <rect width="640" height="440" fill="#ECE7DE"/>
+  <rect y="268" width="640" height="172" fill="#E3DBD0"/>
+  <line x1="0" y1="268" x2="640" y2="268" stroke="#CFC6B8" stroke-width="1"/>
+
+  <!-- Diagonal sunlight patch across wall and table -->
+  <polygon points="105,0 385,0 565,440 245,440" fill="#FAF6EE" opacity="0.62"/>
+  <polygon points="225,0 245,0 422,440 402,440" fill="#DED7CB" opacity="0.45"/>
+  <polygon points="0,152 640,94 640,108 0,166" fill="#DED7CB" opacity="0.34"/>
+
+  <!-- Faint botanical leaf shadow -->
+  <g opacity="0.14" fill="#464A41">
+    <ellipse cx="474" cy="96" rx="46" ry="18" transform="rotate(-24 474 96)"/>
+    <ellipse cx="526" cy="126" rx="40" ry="16" transform="rotate(14 526 126)"/>
+    <ellipse cx="446" cy="144" rx="34" ry="13" transform="rotate(-40 446 144)"/>
+    <path d="M590 42 Q505 88 424 166" fill="none" stroke="#464A41" stroke-width="2.5"/>
+  </g>
+
+  <!-- Open plain cream notebook -->
+  <g transform="translate(86 286) rotate(-5)">
+    <rect x="6" y="10" width="246" height="106" rx="3" fill="#242522" opacity="0.06"/>
+    <path d="M0 16 Q60 6 124 14 Q188 6 248 16 L248 112 Q188 102 124 110 Q60 102 0 112 Z" fill="#FCFBF7" stroke="#CBC4B7" stroke-width="1"/>
+    <line x1="124" y1="14" x2="124" y2="110" stroke="#C5BEB1" stroke-width="1"/>
+    <!-- Subtle handwritten line marks -->
+    <g stroke="#7A7870" stroke-width="1.1" stroke-linecap="round" opacity="0.42">
+      <path d="M22 36 Q52 34 88 37"/>
+      <path d="M22 49 Q66 48 102 50"/>
+      <path d="M22 62 Q48 61 78 63"/>
+      <path d="M144 38 Q182 36 220 39"/>
+      <path d="M144 51 Q174 50 206 52"/>
+    </g>
+    <!-- Slender pen resting across right page -->
+    <g transform="translate(154 78) rotate(-14)">
+      <rect x="0" y="0" width="112" height="5.5" rx="2.7" fill="#A65D4B" opacity="0.88"/>
+      <polygon points="112,0.5 126,2.75 112,5" fill="#464540"/>
+      <rect x="10" y="-1.5" width="22" height="2" rx="1" fill="#C9B9A6"/>
+    </g>
+  </g>
+
+  <!-- Handmade stoneware teacup & saucer -->
+  <g transform="translate(384 226)">
+    <!-- Soft shadow -->
+    <ellipse cx="90" cy="112" rx="82" ry="18" fill="#242522" opacity="0.08"/>
+    <!-- Saucer -->
+    <ellipse cx="78" cy="106" rx="74" ry="15" fill="#F2EFE8" stroke="#C9C2B4" stroke-width="1"/>
+    <ellipse cx="78" cy="103" rx="50" ry="9" fill="none" stroke="#D5CEC1" stroke-width="0.9"/>
+    <!-- Cup handle -->
+    <path d="M118 46 Q146 42 146 66 Q146 88 114 84" fill="none" stroke="#EAE4DA" stroke-width="9" stroke-linecap="round"/>
+    <path d="M118 46 Q146 42 146 66 Q146 88 114 84" fill="none" stroke="#C9C2B4" stroke-width="1"/>
+    <!-- Cup body -->
+    <path d="M32 34 L38 82 Q42 104 78 104 Q114 104 118 82 L124 34 Z" fill="#F6F3EC" stroke="#C4BCAD" stroke-width="1"/>
+    <!-- Warm terracotta unglazed clay foot rim -->
+    <path d="M44 95 Q78 106 112 95 L110 101 Q78 110 46 101 Z" fill="#A65D4B" opacity="0.45"/>
+    <!-- Tea surface -->
+    <ellipse cx="78" cy="34" rx="46" ry="10.5" fill="#EBE6DC" stroke="#C4BCAD" stroke-width="1"/>
+    <ellipse cx="78" cy="35" rx="39" ry="7.8" fill="#9A7258" opacity="0.62"/>
+    <ellipse cx="66" cy="33" rx="14" ry="2.2" fill="#E6D8C8" opacity="0.45"/>
+    <!-- Whisper of steam -->
+    <path d="M64 16 Q56 -2 68 -18 Q78 -32 68 -48" fill="none" stroke="#85857E" stroke-width="1.2" opacity="0.28" stroke-linecap="round"/>
+    <path d="M88 18 Q98 0 86 -14 Q76 -26 88 -42" fill="none" stroke="#85857E" stroke-width="1" opacity="0.22" stroke-linecap="round"/>
+  </g>
+
+  <text x="536" y="416" font-family="ui-monospace, monospace" font-size="11" letter-spacing="1.4" fill="#6F7068" opacity="0.72">09:15</text>
+  <rect width="640" height="440" filter="url(#grain2)" pointer-events="none"/>
+</svg>

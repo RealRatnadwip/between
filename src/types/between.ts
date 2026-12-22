@@ -1,0 +1,129 @@
+export type MomentKind = 'text' | 'photo' | 'song' | 'note';
+
+export type SameMomentStatus = 'open' | 'ready' | 'revealed';
+
+export type MemorySourceType = 'moment' | 'same_moment' | 'capsule' | 'manual';
+
+export interface UserSummary {
+  id: string;
+  email?: string;
+  displayName: string;
+  timezone: string;
+}
+
+export interface SpaceSummary {
+  id: string;
+  name: string;
+  inviteCode: string;
+  memberCount: number;
+  members: Array<{
+    id: string;
+    displayName: string;
+    role: 'creator' | 'partner';
+    joinedAt: string;
+  }>;
+  createdAt: string;
+}
+
+export interface MomentItem {
+  id: string;
+  spaceId: string;
+  authorId: string;
+  authorName: string;
+  kind: MomentKind;
+  body: string;
+  mediaUrl?: string | null;
+  songTitle?: string | null;
+  songArtist?: string | null;
+  songUrl?: string | null;
+  moodLabel?: string | null;
+  savedAsMemory: boolean;
+  isSeeded?: boolean;
+  createdAt: string;
+}
+
+export interface SameMomentPromptOption {
+  id: string;
+  promptText: string;
+  category: string;
+}
+
+export interface SameMomentResponseView {
+  authorId: string;
+  authorName: string;
+  submitted: true;
+  /** Only populated when status === 'revealed', or when it belongs to the viewing user. */
+  body: string | null;
+  createdAt: string;
+}
+
+export interface SameMomentSession {
+  id: string;
+  spaceId: string;
+  promptText: string;
+  status: SameMomentStatus;
+  responses: SameMomentResponseView[];
+  revealedAt?: string | null;
+  savedAsMemory: boolean;
+  isSeeded?: boolean;
+  createdAt: string;
+}
+
+export interface MemoryItem {
+  id: string;
+  spaceId: string;
+  sourceType: MemorySourceType;
+  sourceId?: string | null;
+  title: string;
+  body: string;
+  partnerBody?: string | null;
+  authorLabel?: string | null;
+  partnerLabel?: string | null;
+  mediaUrl?: string | null;
+  memoryDate: string;
+  isSeeded?: boolean;
+  createdAt: string;
+}
+
+export interface CapsuleItem {
+  id: string;
+  spaceId: string;
+  authorId: string;
+  authorName: string;
+  title: string;
+  /** Strictly null on server when locked and viewer is not allowed to see it yet. */
+  body: string | null;
+  openAt: string;
+  openedAt?: string | null;
+  isLocked: boolean;
+  canOpen: boolean;
+  isAuthor: boolean;
+  isSeeded?: boolean;
+  createdAt: string;
+}
+
+export type WorldObjectKey = 'mug' | 'postcard' | 'record' | 'lamp' | 'plant' | 'book';
+
+export interface SharedObjectItem {
+  id: string;
+  spaceId: string;
+  objectKey: WorldObjectKey;
+  title: string;
+  note: string;
+  linkedMemoryId?: string | null;
+  linkedMomentId?: string | null;
+  addedByName?: string | null;
+  isSeeded?: boolean;
+  createdAt: string;
+}
+
+export interface SpaceOverviewPayload {
+  user: UserSummary;
+  space: SpaceSummary | null;
+  moments: MomentItem[];
+  sameMomentPrompts: SameMomentPromptOption[];
+  sameMomentSessions: SameMomentSession[];
+  memories: MemoryItem[];
+  capsules: CapsuleItem[];
+  sharedObjects: SharedObjectItem[];
+}

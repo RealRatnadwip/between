@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" role="img" aria-label="Overcast sky through a quiet train window">
+  <defs>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.14  0 0 0 0 0.14  0 0 0 0 0.13  0 0 0 0.045 0"/>
+    </filter>
+    <clipPath id="win">
+      <rect x="34" y="28" width="572" height="384" rx="18"/>
+    </clipPath>
+  </defs>
+  <!-- Outer frame (muted train wall) -->
+  <rect width="640" height="440" fill="#DCD7CE"/>
+  <rect x="20" y="14" width="600" height="412" rx="26" fill="#CFC9BE" stroke="#AEA79A" stroke-width="1.5"/>
+
+  <!-- Sky inside window -->
+  <g clip-path="url(#win)">
+    <rect x="34" y="28" width="572" height="384" fill="#E3E6E4"/>
+    <!-- Soft layered dusk cloud bands (flat matte translucent paper layers, no neon gradients) -->
+    <path d="M20 140 Q120 96 240 124 T490 112 T640 132 L640 420 L20 420 Z" fill="#D4D9D7" opacity="0.72"/>
+    <path d="M20 205 Q170 165 300 198 T580 176 L640 190 L640 420 L20 420 Z" fill="#ECEAE3" opacity="0.92"/>
+    <path d="M20 245 Q140 218 280 242 T640 228 L640 420 L20 420 Z" fill="#E4DDD3" opacity="0.78"/>
+    <path d="M20 288 Q180 264 360 282 T640 272 L640 420 L20 420 Z" fill="#D8C2B5" opacity="0.45"/>
+    <!-- Distant pale hills -->
+    <path d="M20 338 Q125 314 235 332 T460 326 T640 340 L640 420 L20 420 Z" fill="#B6BCBA" opacity="0.72"/>
+    <path d="M20 364 Q165 344 315 362 T640 356 L640 420 L20 420 Z" fill="#8C938F" opacity="0.62"/>
+    <!-- Quiet overhead wire -->
+    <path d="M20 260 Q310 296 640 232" fill="none" stroke="#535650" stroke-width="0.9" opacity="0.42"/>
+    <path d="M20 272 Q325 304 640 246" fill="none" stroke="#535650" stroke-width="0.6" opacity="0.32"/>
+    <!-- Pale sun disc diffused through cloud -->
+    <circle cx="446" cy="186" r="28" fill="#FAF6EE" opacity="0.82"/>
+    <!-- Subtle telephone pole passing -->
+    <rect x="148" y="218" width="4" height="170" fill="#6F716A" opacity="0.48"/>
+    <rect x="132" y="232" width="36" height="3" fill="#6F716A" opacity="0.48"/>
+    <!-- Glass reflection diagonal -->
+    <path d="M40 340 L210 28 L295 28 L120 412 Z" fill="#FFFFFF" opacity="0.16"/>
+    <!-- Tiny raindrop specks -->
+    <circle cx="242" cy="156" r="1.6" fill="#FFFFFF" opacity="0.55"/>
+    <circle cx="256" cy="178" r="1.2" fill="#FFFFFF" opacity="0.45"/>
+    <circle cx="388" cy="144" r="1.4" fill="#FFFFFF" opacity="0.48"/>
+    <circle cx="412" cy="214" r="1.8" fill="#FFFFFF" opacity="0.42"/>
+    <circle cx="196" cy="222" r="1.1" fill="#FFFFFF" opacity="0.4"/>
+  </g>
+
+  <!-- Inner rubber gasket shadow -->
+  <rect x="34" y="28" width="572" height="384" rx="18" fill="none" stroke="#68665E" stroke-width="3" opacity="0.45"/>
+  <!-- Corner film stamp -->
+  <text x="530" y="394" font-family="ui-monospace, monospace" font-size="11" letter-spacing="1.4" fill="#F7F6F2" opacity="0.72">17:42</text>
+  <rect width="640" height="440" filter="url(#grain)" pointer-events="none"/>
+</svg>
