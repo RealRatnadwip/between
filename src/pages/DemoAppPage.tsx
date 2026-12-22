@@ -310,6 +310,12 @@ export function DemoAppPage() {
               memories={state.memories}
               moments={state.moments}
               onAddObject={handleAddObject}
+              onDeleteObject={(id) => {
+                setState((prev) => ({
+                  ...prev,
+                  sharedObjects: prev.sharedObjects.filter((o) => o.id !== id),
+                }));
+              }}
             />
           }
         />

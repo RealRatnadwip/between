@@ -905,6 +905,21 @@ export default async function handler(request: Request): Promise<Response> {
       return json(overview, { status: 201 });
     }
 
+    const deleteObjectMatch = path.match(/^\/shared-objects\/([^/]+)$/);
+    if (deleteObjectMatch && method === 'DELETE') {
+      const objectId = deleteObjectMatch[1];
+      if (!isUuid(objectId)) return badRequest('Invalid keepsake ID.');
+      const rows = await sql`
+        SELECT space_id FROM shared_objects WHERE id = ${objectId} LIMIT 1
+      `;
+      if (rows.length === 0) return notFound('Keepsake not found.');
+      const allowed = await verifySpaceMembership(sql, String(rows[0].space_id), user.id);
+      if (!allowed) return forbidden();
+      await sql`DELETE FROM shared_objects WHERE id = ${objectId}`;
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview);
+    }
+
     // ── Spotify OAuth & Listening Presence ───────────────────────
     if (path === '/spotify/status' && method === 'GET') {
       const space = await getUserSpace(sql, user.id);

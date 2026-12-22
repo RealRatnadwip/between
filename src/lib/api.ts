@@ -182,6 +182,12 @@ export const api = {
     });
   },
 
+  deleteSharedObject(objectId: string) {
+    return requestJson<SpaceOverviewPayload>(`/shared-objects/${objectId}`, {
+      method: 'DELETE',
+    });
+  },
+
   spotifyStatus() {
     return requestJson<SpotifyStatusPayload>('/spotify/status');
   },

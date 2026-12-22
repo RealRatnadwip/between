@@ -30,6 +30,7 @@ interface OurWorldViewProps {
     linkedMemoryId?: string;
     linkedMomentId?: string;
   }) => Promise<void> | void;
+  onDeleteObject?: (objectId: string) => Promise<void> | void;
 }
 
 export function OurWorldView({
@@ -38,6 +39,7 @@ export function OurWorldView({
   memories,
   moments,
   onAddObject,
+  onDeleteObject,
 }: OurWorldViewProps) {
   const [selectedId, setSelectedId] = useState<string | null>(objects[0]?.id || null);
   const [showAdd, setShowAdd] = useState(false);
@@ -46,6 +48,8 @@ export function OurWorldView({
   const [note, setNote] = useState('');
   const [linkedMemoryId, setLinkedMemoryId] = useState('');
   const [busy, setBusy] = useState(false);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   const selected = objects.find((o) => o.id === selectedId) || null;
   const linkedMemory = selected?.linkedMemoryId
@@ -262,6 +266,47 @@ export function OurWorldView({
                   >
                     open in moments <ArrowRight className="w-3 h-3" />
                   </Link>
+                </div>
+              )}
+
+              {onDeleteObject && (
+                <div className="pt-3 border-t border-line/70">
+                  {confirmRemoveId === selected.id ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        disabled={removingId === selected.id}
+                        onClick={async () => {
+                          setRemovingId(selected.id);
+                          try {
+                            await onDeleteObject(selected.id);
+                            setConfirmRemoveId(null);
+                            setSelectedId(null);
+                          } finally {
+                            setRemovingId(null);
+                          }
+                        }}
+                        className="bg-rust text-paper text-xs px-3 py-1 rounded-[3px] hover:bg-ink transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {removingId === selected.id ? 'Removing...' : 'Yes, remove'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRemoveId(null)}
+                        className="text-xs text-ink-muted hover:text-ink cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRemoveId(selected.id)}
+                      className="text-xs text-ink-faint hover:text-rust underline underline-offset-4 cursor-pointer"
+                    >
+                      Remove from shelf
+                    </button>
+                  )}
                 </div>
               )}
             </div>

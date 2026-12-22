@@ -390,6 +390,10 @@ export function LiveAppPage() {
                 const next = await api.addSharedObject(payload);
                 setOverview(next);
               }}
+              onDeleteObject={async (id) => {
+                const next = await api.deleteSharedObject(id);
+                setOverview(next);
+              }}
             />
           }
         />
