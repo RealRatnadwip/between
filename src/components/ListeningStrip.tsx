@@ -82,7 +82,7 @@ function TrackLine({
           href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-ink-muted hover:text-ink transition-colors shrink-0"
+          className="inline-flex items-center gap-1 py-2 -my-2 text-xs text-ink-muted hover:text-ink transition-colors shrink-0"
         >
           <span className="hidden sm:inline">spotify</span>
           <ArrowUpRight className="w-3.5 h-3.5" />
