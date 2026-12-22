@@ -22,7 +22,16 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
   const [savingName, setSavingName] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [spotifyStatus, setSpotifyStatus] = useState<SpotifyStatusPayload | null>(null);
+  const [spotifyNotice, setSpotifyNotice] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
+
+  const [confirmDeleteRoom, setConfirmDeleteRoom] = useState(false);
+  const [deletingRoom, setDeletingRoom] = useState(false);
+
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [dangerError, setDangerError] = useState<string | null>(null);
 
   const inviteUrl =
     space && typeof window !== 'undefined'
@@ -71,13 +80,48 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
 
   async function handleSpotifyDisconnect() {
     setDisconnecting(true);
+    setSpotifyNotice(null);
     try {
       await api.spotifyDisconnect();
       const next = await api.spotifyStatus();
       setSpotifyStatus(next);
+      setSpotifyNotice('Spotify unlinked.');
       await onSpaceUpdated?.();
+    } catch (err) {
+      setSpotifyNotice(err instanceof Error ? err.message : 'Could not unlink Spotify.');
     } finally {
       setDisconnecting(false);
+    }
+  }
+
+  async function handleDeleteRoom() {
+    setDangerError(null);
+    setDeletingRoom(true);
+    try {
+      await api.deleteSpace();
+      setConfirmDeleteRoom(false);
+      await onSpaceUpdated?.();
+    } catch (err) {
+      setDangerError(err instanceof Error ? err.message : 'Could not delete this room.');
+    } finally {
+      setDeletingRoom(false);
+    }
+  }
+
+  async function handleDeleteAccount(e: FormEvent) {
+    e.preventDefault();
+    if (!deletePassword) {
+      setDangerError('Enter your password to delete your account.');
+      return;
+    }
+    setDangerError(null);
+    setDeletingAccount(true);
+    try {
+      await api.deleteAccount(deletePassword);
+      await onLogout();
+    } catch (err) {
+      setDangerError(err instanceof Error ? err.message : 'Could not delete your account.');
+      setDeletingAccount(false);
     }
   }
 
@@ -120,6 +164,12 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
           </p>
         )}
 
+        {spotifyNotice && (
+          <p className="text-xs text-ink-soft bg-paper-soft px-3 py-2 border border-line">
+            {spotifyNotice}
+          </p>
+        )}
+
         {spotifyStatus && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-y border-line text-sm">
@@ -140,9 +190,9 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
                   type="button"
                   disabled={disconnecting}
                   onClick={handleSpotifyDisconnect}
-                  className="btn-soft !py-1.5 !px-3.5 !text-xs"
+                  className="btn-soft !py-1.5 !px-3.5 !text-xs hover:!border-rust hover:!text-rust"
                 >
-                  {disconnecting ? 'disconnecting...' : 'Disconnect'}
+                  {disconnecting ? 'Unlinking...' : 'Unlink Spotify'}
                 </button>
               ) : spotifyStatus.configured ? (
                 <a href="/api/spotify/connect" className="btn-warm !py-1.5 !px-4 !text-xs">
@@ -277,6 +327,128 @@ export function SettingsView({ user, space, onSpaceUpdated, onLogout }: Settings
             <LogOut className="w-3.5 h-3.5" />
             Sign out
           </button>
+        </div>
+      </section>
+
+      {/* Danger zone: Delete room & Delete account */}
+      <section className="pt-6 border-t border-line space-y-6">
+        <div className="space-y-1">
+          <h2 className="text-base font-medium text-rust">Leave or delete</h2>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            These actions are permanent and cannot be undone.
+          </p>
+        </div>
+
+        {dangerError && (
+          <p role="alert" className="text-xs text-rust bg-rust-wash px-3 py-2 border border-rust/25">
+            {dangerError}
+          </p>
+        )}
+
+        {space && (
+          <div className="py-4 border-y border-line space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-ink">Delete room</p>
+                <p className="text-xs text-ink-muted">
+                  Deletes &ldquo;{space.name}&rdquo; along with all shared moments, photos,
+                  diary entries, letters, and keepsakes for both members.
+                </p>
+              </div>
+              {!confirmDeleteRoom && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDeleteRoom(true);
+                    setDangerError(null);
+                  }}
+                  className="btn-soft !py-1.5 !px-3.5 !text-xs hover:!border-rust hover:!text-rust shrink-0"
+                >
+                  Delete room
+                </button>
+              )}
+            </div>
+
+            {confirmDeleteRoom && (
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  disabled={deletingRoom}
+                  onClick={handleDeleteRoom}
+                  className="bg-rust text-paper text-xs px-4 py-1.5 rounded-[3px] hover:bg-ink transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {deletingRoom ? 'Deleting room...' : 'Yes, delete room permanently'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteRoom(false)}
+                  className="text-xs text-ink-muted hover:text-ink cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-ink">Delete account</p>
+              <p className="text-xs text-ink-muted">
+                Removes your login, Spotify link, and authored moments. If you are the last member
+                in the room, the room and its media are removed too.
+              </p>
+            </div>
+            {!confirmDeleteAccount && (
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDeleteAccount(true);
+                  setDangerError(null);
+                }}
+                className="btn-soft !py-1.5 !px-3.5 !text-xs hover:!border-rust hover:!text-rust shrink-0"
+              >
+                Delete account
+              </button>
+            )}
+          </div>
+
+          {confirmDeleteAccount && (
+            <form onSubmit={handleDeleteAccount} className="space-y-3 pt-1 max-w-sm">
+              <label htmlFor="delete-account-pw" className="block text-xs text-ink-muted">
+                Confirm with your password
+              </label>
+              <input
+                id="delete-account-pw"
+                type="password"
+                autoComplete="current-password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="Your password"
+                className="field-quiet !py-2 !text-sm"
+              />
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={deletingAccount}
+                  className="bg-rust text-paper text-xs px-4 py-1.5 rounded-[3px] hover:bg-ink transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {deletingAccount ? 'Deleting...' : 'Delete my account'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDeleteAccount(false);
+                    setDeletePassword('');
+                  }}
+                  className="text-xs text-ink-muted hover:text-ink cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </section>
     </div>

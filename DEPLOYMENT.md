@@ -132,7 +132,7 @@ Do **not** set `VITE_DATABASE_URL`, `VITE_SPOTIFY_CLIENT_SECRET`, or expose any 
    - Local dev: `http://127.0.0.1:5173/api/spotify/callback` (Spotify rejects `localhost` for new apps; open BETWEEN on `http://127.0.0.1:5173` in your browser so session and CSRF cookies match the callback host)
 3. Under **User Management**, add both your Spotify email and your partner's Spotify email while the app is in Development Mode (Spotify requires allowlisting test users in dev mode).
 4. Copy **Client ID** and **Client Secret** into `.env` (locally) and Netlify Environment Variables (production).
-5. Run `npm run db:migrate` so `002_spotify_connections.sql` creates `spotify_connections`.
+5. Run `npm run db:migrate` so all migrations (`001_initial_schema.sql`, `002_spotify_connections.sql`, `003_media_storage_and_account_cleanup.sql`) are applied.
 6. Each partner signs into BETWEEN, opens `/app/settings`, and clicks **Connect Spotify**. The room will then show what your partner is currently playing (or their most recently played track).
 
 ---

@@ -212,6 +212,10 @@ All routes are served by `netlify/functions/api.ts` under `/api/*` with `Cache-C
 | `POST` | `/api/spaces` | Required | Creates space, unique invite code, creator membership, and starter prompt |
 | `PATCH` | `/api/spaces` | Required | Renames the viewer's shared room |
 | `POST` | `/api/spaces/join` | Required | Joins space by invite code (enforces max 2 members; idempotent if already in same room) |
+| `DELETE` | `/api/spaces` | Required | Deletes the viewer's shared room and cascades all moments, media, diary, letters, and objects |
+| `DELETE` | `/api/account` | Required | Verifies password, transfers ownership or deletes empty room, deletes user, clears session |
+| `POST` | `/api/media` | Required | Validates image MIME + magic bytes (max 2 MB) and stores binary `BYTEA` privately in `media_files` |
+| `GET` | `/api/media/:id` | Required | Verifies `space_members` access and streams private binary image with `nosniff` |
 | `POST` | `/api/moments` | Required | Creates a `text`, `note`, `photo`, or `song` moment |
 | `POST` | `/api/moments/:id/save-memory` | Required | Copies moment into `memories` (verifies space membership) |
 | `POST` | `/api/same-moment/sessions` | Required | Starts a prompt session from seed list or custom prompt |
@@ -243,7 +247,7 @@ See `.env.example`.
 
 ## 10. Media Storage & AI Status
 
-- **Media storage:** Binary images are not stored in PostgreSQL. Moments accept validated `http(s)` image URLs or the four curated local SVG editorial plates in `/images/*.svg`. External upload providers (e.g., S3/R2/Cloudinary with signed private URLs) are intentionally left as future work.
+- **Media storage:** Direct photo uploads are resized client-side (`src/lib/imagePrep.ts`, max 1400px JPEG) and stored privately inside Neon PostgreSQL `media_files` (`BYTEA`, max 2 MB, magic-byte checked) with server-side space membership enforcement on every `GET /api/media/:id`. Moments also still accept validated `http(s)` image URLs or the four curated plates in `/images/*.jpg`.
 - **AI integration:** None is wired into the MVP. All Same Moment prompts come from the seeded `same_moment_prompts` table and custom partner prompts, so the product runs deterministically without any AI API.
 
 ---

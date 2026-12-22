@@ -193,4 +193,25 @@ export const api = {
   spotifyDisconnect() {
     return requestJson<{ ok: boolean }>('/spotify/disconnect', { method: 'POST' });
   },
+
+  uploadMedia(payload: { dataBase64: string; mimeType: string }) {
+    return requestJson<{ id: string; url: string; mimeType: string; sizeBytes: number }>(
+      '/media',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  deleteSpace() {
+    return requestJson<SpaceOverviewPayload>('/spaces', { method: 'DELETE' });
+  },
+
+  deleteAccount(password: string) {
+    return requestJson<{ ok: boolean }>('/account', {
+      method: 'DELETE',
+      body: JSON.stringify({ password }),
+    });
+  },
 };

@@ -41,6 +41,34 @@ import {
 
 const ALLOWED_WORLD_KEYS = new Set(['mug', 'postcard', 'record', 'lamp', 'plant', 'book']);
 const ALLOWED_MOMENT_KINDS = new Set(['text', 'photo', 'song', 'note']);
+const ALLOWED_MEDIA_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const MAX_MEDIA_BYTES = 2 * 1024 * 1024;
+
+function matchesImageMagicBytes(buf: Buffer, mimeType: string): boolean {
+  if (buf.length < 12) return false;
+  if (mimeType === 'image/jpeg') {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mimeType === 'image/png') {
+    return (
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47
+    );
+  }
+  if (mimeType === 'image/gif') {
+    const header = buf.subarray(0, 6).toString('ascii');
+    return header === 'GIF87a' || header === 'GIF89a';
+  }
+  if (mimeType === 'image/webp') {
+    return (
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  return false;
+}
 
 function normalizeApiPath(rawUrl: string): string {
   const url = new URL(rawUrl);
@@ -989,6 +1017,118 @@ export default async function handler(request: Request): Promise<Response> {
     if (path === '/spotify/disconnect' && method === 'POST') {
       await sql`DELETE FROM spotify_connections WHERE user_id = ${user.id}`;
       return json({ ok: true });
+    }
+
+    // ── Neon DB Private Media Storage ────────────────────────────
+    if (path === '/media' && method === 'POST') {
+      const space = await getUserSpace(sql, user.id);
+      if (!space) return badRequest('Create or join a shared room before uploading photos.');
+      const body = await readJsonBody(request);
+      if (!body) return badRequest('Invalid upload payload.');
+
+      const mimeType = cleanText(body.mimeType, 40).toLowerCase();
+      const rawBase64 = typeof body.dataBase64 === 'string' ? body.dataBase64.trim() : '';
+      if (!ALLOWED_MEDIA_MIME_TYPES.has(mimeType)) {
+        return badRequest('Only JPEG, PNG, WebP, and GIF images are supported.');
+      }
+      if (!rawBase64) return badRequest('Image data is empty.');
+
+      const stripped = rawBase64.replace(/^data:[^;]+;base64,/, '');
+      const decoded = Buffer.from(stripped, 'base64');
+      if (decoded.length === 0 || decoded.length > MAX_MEDIA_BYTES) {
+        return badRequest('Image must be 2 MB or smaller.');
+      }
+      if (!matchesImageMagicBytes(decoded, mimeType)) {
+        return badRequest('Uploaded file does not match a valid image format.');
+      }
+
+      const cleanBase64 = decoded.toString('base64');
+      const inserted = await sql`
+        INSERT INTO media_files (space_id, uploaded_by, mime_type, size_bytes, data)
+        VALUES (${space.id}, ${user.id}, ${mimeType}, ${decoded.length}, decode(${cleanBase64}, 'base64'))
+        RETURNING id, mime_type, size_bytes
+      `;
+      const row = inserted[0];
+      const id = String(row.id);
+      return json(
+        {
+          id,
+          url: `/api/media/${id}`,
+          mimeType: String(row.mime_type),
+          sizeBytes: Number(row.size_bytes),
+        },
+        { status: 201 }
+      );
+    }
+
+    const mediaGetMatch = path.match(/^\/media\/([^/]+)$/);
+    if (mediaGetMatch && method === 'GET') {
+      const mediaId = mediaGetMatch[1];
+      if (!isUuid(mediaId)) return badRequest('Invalid media ID.');
+      const rows = await sql`
+        SELECT space_id, mime_type, encode(data, 'base64') AS data_b64
+        FROM media_files
+        WHERE id = ${mediaId}
+        LIMIT 1
+      `;
+      if (rows.length === 0) return notFound('Photo not found.');
+      const row = rows[0];
+      const allowed = await verifySpaceMembership(sql, String(row.space_id), user.id);
+      if (!allowed) return forbidden();
+
+      const bytes = Buffer.from(String(row.data_b64), 'base64');
+      return new Response(bytes, {
+        status: 200,
+        headers: {
+          'content-type': String(row.mime_type),
+          'content-length': String(bytes.length),
+          'cache-control': 'private, max-age=31536000, immutable',
+          'x-content-type-options': 'nosniff',
+        },
+      });
+    }
+
+    // ── Delete Room & Delete Account ─────────────────────────────
+    if (path === '/spaces' && method === 'DELETE') {
+      const existing = await getUserSpace(sql, user.id);
+      if (!existing) return notFound('You are not in a room.');
+      await sql`DELETE FROM spaces WHERE id = ${existing.id}`;
+      const overview = await loadSpaceOverview(sql, user);
+      return json(overview);
+    }
+
+    if (path === '/account' && method === 'DELETE') {
+      const body = await readJsonBody(request);
+      const password = typeof body?.password === 'string' ? body.password : '';
+      if (!password) return badRequest('Please enter your password to delete your account.');
+
+      const userRows = await sql`
+        SELECT id, password_hash FROM users WHERE id = ${user.id} LIMIT 1
+      `;
+      if (userRows.length === 0 || !verifyPassword(password, String(userRows[0].password_hash))) {
+        return unauthorized('Password did not match your account.');
+      }
+
+      const space = await getUserSpace(sql, user.id);
+      if (space) {
+        const remainingPartner = space.members.find((m) => m.id !== user.id);
+        if (!remainingPartner) {
+          // Last member leaving: remove the entire room and all room media.
+          await sql`DELETE FROM spaces WHERE id = ${space.id}`;
+        } else {
+          // Transfer creator ownership so deleting user never leaves broken ownership.
+          await sql`
+            UPDATE spaces SET created_by = ${remainingPartner.id}
+            WHERE id = ${space.id} AND created_by = ${user.id}
+          `;
+        }
+      }
+
+      await sql`DELETE FROM users WHERE id = ${user.id}`;
+      return json(
+        { ok: true },
+        { headers: { 'set-cookie': buildClearSessionCookie(request) } }
+      );
     }
 
     return notFound('API route not found.');
